@@ -198,7 +198,6 @@ def read_page(page, carried_header=None):
 def extract_paragraphs(pdf_path=PDF_PATH, keep_pages=None):
     """Read the PDF and return a list of paragraph dicts with chapter/question/section metadata."""
     keep_pages = keep_pages or CONFIG["keep_pdf_pages"]
-    doc = pymupdf.open(pdf_path)
     state = {"chapter": None, "question": None, "question_title": None,
              "section": None, "skip": False}
     paragraphs, carried_header = [], None
@@ -212,48 +211,49 @@ def extract_paragraphs(pdf_path=PDF_PATH, keep_pages=None):
                 "question_title": state["question_title"], "section": state["section"],
             })
 
-    for pdf_page in keep_pages:
-        page = doc[pdf_page - 1]
-        label, items, carried_header = read_page(page, carried_header)
-        label = label or str(pdf_page)
+    with pymupdf.open(pdf_path) as doc:
+        for pdf_page in keep_pages:
+            page = doc[pdf_page - 1]
+            label, items, carried_header = read_page(page, carried_header)
+            label = label or str(pdf_page)
 
-        for _, kind, content in items:
-            if kind == "table":
-                if state["chapter"] in SKIP_TABLE_CHAPTERS:
-                    continue      # same statements appear as clean text in each question section
-                add("[Table] " + "\n".join(content), label, pdf_page, kind="table")
-                continue
+            for _, kind, content in items:
+                if kind == "table":
+                    if state["chapter"] in SKIP_TABLE_CHAPTERS:
+                        continue      # same statements appear as clean text in each question section
+                    add("[Table] " + "\n".join(content), label, pdf_page, kind="table")
+                    continue
 
-            buffer, i = [], 0
-            while i < len(content):
-                line = content[i].strip()
-                key = clean_text(line).rstrip(":").lower()
-                q_match = QUESTION_HEADING.match(line)
+                buffer, i = [], 0
+                while i < len(content):
+                    line = content[i].strip()
+                    key = clean_text(line).rstrip(":").lower()
+                    q_match = QUESTION_HEADING.match(line)
 
-                if not line:                                     # paragraph break
-                    add(join_lines(buffer), label, pdf_page); buffer = []
-                elif key in _CHAPTER_KEYS:                       # new chapter
-                    add(join_lines(buffer), label, pdf_page); buffer = []
-                    state.update(chapter=_CHAPTER_KEYS[key], question=None,
-                                 question_title=None, section=None, skip=False)
-                elif q_match:                                    # new guideline question
-                    add(join_lines(buffer), label, pdf_page); buffer = []
-                    title = q_match.group(2)
-                    while not title.rstrip().endswith("?") and i + 1 < len(content) and content[i + 1].strip():
-                        i += 1
-                        title += " " + content[i].strip()
-                    state.update(chapter="Recommendations and Evidence Summaries",
-                                 question=q_match.group(1).upper(),
-                                 question_title=clean_text(title), section="RECOMMENDATION", skip=False)
-                elif key in _SUBSECTION_KEYS:                    # new section
-                    add(join_lines(buffer), label, pdf_page); buffer = []
-                    section = _SUBSECTION_KEYS[key]
-                    state["section"] = section.upper() if state["question"] else section
-                    state["skip"] = state["section"] == "REFERENCES"
-                else:
-                    buffer.append(line)
-                i += 1
-            add(join_lines(buffer), label, pdf_page)
+                    if not line:                                     # paragraph break
+                        add(join_lines(buffer), label, pdf_page); buffer = []
+                    elif key in _CHAPTER_KEYS:                       # new chapter
+                        add(join_lines(buffer), label, pdf_page); buffer = []
+                        state.update(chapter=_CHAPTER_KEYS[key], question=None,
+                                     question_title=None, section=None, skip=False)
+                    elif q_match:                                    # new guideline question
+                        add(join_lines(buffer), label, pdf_page); buffer = []
+                        title = q_match.group(2)
+                        while not title.rstrip().endswith("?") and i + 1 < len(content) and content[i + 1].strip():
+                            i += 1
+                            title += " " + content[i].strip()
+                        state.update(chapter="Recommendations and Evidence Summaries",
+                                     question=q_match.group(1).upper(),
+                                     question_title=clean_text(title), section="RECOMMENDATION", skip=False)
+                    elif key in _SUBSECTION_KEYS:                    # new section
+                        add(join_lines(buffer), label, pdf_page); buffer = []
+                        section = _SUBSECTION_KEYS[key]
+                        state["section"] = section.upper() if state["question"] else section
+                        state["skip"] = state["section"] == "REFERENCES"
+                    else:
+                        buffer.append(line)
+                    i += 1
+                add(join_lines(buffer), label, pdf_page)
     return paragraphs
 
 

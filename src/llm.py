@@ -26,11 +26,16 @@ def free_gpu():
 def pick_dtype(name):
     """Choose the compute dtype for one model (see CONFIG["compute_dtype"])."""
     choice = CONFIG["compute_dtype"].get(name, "auto")
-    if choice != "auto":
-        return getattr(torch, choice)
-    if torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 8:
-        return torch.bfloat16          # Ampere or newer (L4, A100)
-    return torch.float16               # T4 (Turing) has no native bfloat16
+    supports_bf16 = (
+        torch.cuda.is_available()
+        and torch.cuda.get_device_capability()[0] >= 8
+        and torch.cuda.is_bf16_supported()
+    )
+    if choice == "auto":
+        return torch.bfloat16 if supports_bf16 else torch.float16
+    if choice == "bf16_or_fp32":
+        return torch.bfloat16 if supports_bf16 else torch.float32
+    return getattr(torch, choice)
 
 
 def gpu_memory_gb():
@@ -93,15 +98,24 @@ class LocalLLM:
         streamer = TextIteratorStreamer(self.tokenizer, skip_prompt=True, skip_special_tokens=True)
         kwargs = self._gen_kwargs(inputs)
         kwargs["streamer"] = streamer
-        thread = threading.Thread(target=self._generate_no_grad, kwargs=kwargs, daemon=True)
+        error = []
+
+        def _run():
+            try:
+                with torch.inference_mode():
+                    self.model.generate(**kwargs)
+            except Exception as exc:
+                error.append(exc)
+            finally:
+                streamer.end()
+
+        thread = threading.Thread(target=_run, daemon=True)
         thread.start()
         for piece in streamer:
             yield piece
         thread.join()
-
-    def _generate_no_grad(self, **kwargs):
-        with torch.inference_mode():
-            self.model.generate(**kwargs)
+        if error:
+            raise error[0]
 
     def smoke_test(self):
         """Quick check right after loading. Empty or odd output usually means a dtype problem."""
@@ -112,6 +126,8 @@ class LocalLLM:
 
     def unload(self):
         """Remove the model from the GPU."""
-        del self.model
-        del self.tokenizer
+        if hasattr(self, "model"):
+            del self.model
+        if hasattr(self, "tokenizer"):
+            del self.tokenizer
         free_gpu()

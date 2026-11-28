@@ -64,7 +64,7 @@ def test_retrieval_and_refusal(rag):
 
 def test_evaluation_on_dev_set(rag):
     dev = ev.load_questions(DEV_QUESTIONS)
-    assert len(dev) == 15
+    assert len(dev) == 40
     table = ev.retrieval_table(rag, dev)
     metrics = ev.retrieval_metrics(table)
     assert 0 <= metrics["recall@4"] <= 1
@@ -73,3 +73,52 @@ def test_evaluation_on_dev_set(rag):
     results = ev.run_questions(rag, dev, "fake")
     summary = ev.summarize({"fake": results})
     assert {"refusal_accuracy", "latency_mean_s"} <= set(summary.columns)
+
+
+def test_llm_pick_dtype_and_think_strip():
+    from unittest.mock import patch
+    import torch
+    from src import llm
+
+    with patch("torch.cuda.is_available", return_value=False):
+        assert llm.pick_dtype("Qwen3-8B") == torch.float16
+        assert llm.pick_dtype("Gemma 3 12B") == torch.float32
+
+    with (
+        patch("torch.cuda.is_available", return_value=True),
+        patch("torch.cuda.get_device_capability", return_value=(8, 9)),
+        patch("torch.cuda.is_bf16_supported", return_value=True),
+    ):
+        assert llm.pick_dtype("Qwen3-8B") == torch.bfloat16
+        assert llm.pick_dtype("Gemma 3 12B") == torch.bfloat16
+
+    assert llm.THINK_BLOCK.sub("", "<think>hidden</think>Answer (CPG p. 26)").strip() == "Answer (CPG p. 26)"
+
+
+def test_llm_stream_error_and_unload():
+    from unittest.mock import MagicMock
+    import torch
+    from src import llm
+
+    inst = object.__new__(llm.LocalLLM)
+    inst.is_qwen3 = False
+    inst.tokenizer = MagicMock(pad_token_id=0, eos_token_id=0)
+    inst.model = MagicMock()
+    inst.model.generate.side_effect = RuntimeError("simulated OOM")
+    inst._inputs = lambda messages: {"input_ids": torch.tensor([[1]])}
+
+    with pytest.raises(RuntimeError, match="simulated OOM"):
+        list(inst.stream([{"role": "user", "content": "hi"}]))
+
+    inst.unload()
+    inst.unload()
+
+
+def test_evaluate_helpers(tmp_path):
+    sample = tmp_path / "sample.txt"
+    sample.write_text("denguide", encoding="utf-8")
+    digest = ev.file_sha256(sample)
+    assert len(digest) == 64
+
+    pages = ev.cited_pages("See (CPG p. 26, 27) and (CPG p. 104-105).")
+    assert pages == {"26", "27", "104", "105"}

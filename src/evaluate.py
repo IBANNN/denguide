@@ -35,7 +35,7 @@ def load_questions(path):
 
 def file_sha256(path):
     """Fingerprint of the unseen question file. Record it when the file is created."""
-    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 def _gold(pages_str):
@@ -174,7 +174,7 @@ def citation_metrics(df):
 
 
 def latency_metrics(df):
-    lat =df.loc[df["error"].isna(), "latency_s"]
+    lat = df.loc[df["error"].isna(), "latency_s"]
     return {"latency_mean_s": round(lat.mean(), 2), "latency_median_s": round(lat.median(), 2)}
 
 
