@@ -85,17 +85,29 @@ def retrieval_table(rag, questions):
     return pd.DataFrame(rows)
 
 
+def _ndcg(flags):
+    """Binary nDCG@k over a list of boolean relevance flags."""
+    n_rel = sum(bool(x) for x in flags)
+    if n_rel == 0:
+        return 0.0
+    dcg = sum(1.0 / np.log2(i + 2) for i, x in enumerate(flags) if x)
+    idcg = sum(1.0 / np.log2(i + 2) for i in range(n_rel))
+    return float(dcg / idcg)
+
+
 def retrieval_metrics(table):
-    """precision@k, recall@k (hit rate) and MRR over in-scope questions."""
+    """precision@k, recall@k (hit rate), MRR, and nDCG@k over in-scope questions."""
     t = table[table["in_scope"] == 1]
     if t.empty:
         return {}
     precision = t["relevant_flags"].apply(lambda f: sum(f) / len(f) if f else 0.0)
     recall = t["relevant_flags"].apply(lambda f: 1.0 if any(f) else 0.0)
     mrr = t["relevant_flags"].apply(lambda f: next((1 / (i + 1) for i, x in enumerate(f) if x), 0.0))
+    ndcg = t["relevant_flags"].apply(_ndcg)
     k = len(t["relevant_flags"].iloc[0])
     return {f"precision@{k}": round(precision.mean(), 3), f"recall@{k}": round(recall.mean(), 3),
-            "mrr": round(mrr.mean(), 3), "n_in_scope": int(len(t))}
+            "mrr": round(mrr.mean(), 3), f"ndcg@{k}": round(ndcg.mean(), 3),
+            "n_in_scope": int(len(t))}
 
 
 def tune_cutoff(table, grid=None):

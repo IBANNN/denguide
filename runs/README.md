@@ -28,7 +28,7 @@ How to read this page:
 | [Run 05](#run-05-baseline-on-dev-set-v2-attempt-1) | 2026-11-25 | Experiments | ❌ failed | `5709f88` | **dev set v2 (40 questions)** | retrieval recall@4 0.931, MRR 0.759; cutoff 0.61 no longer separates; Qwen complete (refusal 0.975); Gemma out of GPU memory at d16 | I-11, I-12, I-13 |
 | [Run 06](#run-06-baseline-on-dev-set-v2-attempt-2) | 2026-11-29 | Experiments | ✅ done | `90539ec` | **BGE-M3 on CPU**, `bf16_or_fp32` (`bfloat16` on A100), d17/d22 fixed | recall@4 1.000, MRR 0.776; refusal Qwen 0.975 / Gemma 1.000; citation Qwen 1.000 / Gemma 0.981 | I-11 fixed; I-06, I-09, I-10, I-13 open |
 | [Run 07](#run-07-dev-set-v2-with-prompt-v3) | 2026-11-29 | Experiments | ✅ done | `d7e4612` | **prompt v3** (approved by Ricci Balugay; frozen for Phase 7) | Taglish Qwen 5/7, Gemma 7/7; certainty Qwen 8/11, Gemma 7/11; refusal Qwen 0.975 / Gemma 1.000 | Qwen Filipino herb mix-up (`d30`, `d40`); Gemma `d02`/`d08` citations |
-| [Run 08](#run-08-final-unseen-evaluation-50-questions) | | Final unseen | ⏳ next | | **Frozen prompt v3**, 50 unseen questions v2 | | |
+| [Run 08](#run-08-final-unseen-evaluation-50-questions) | 2026-11-29 | Final unseen | ✅ done | `0e79f75` | **Frozen prompt v3**, 50 unseen questions v2 | recall@4 0.930, MRR 0.705, nDCG@4 0.754; OOS refused 1.000; citation 0.983; Taglish 5/5 | 6 in-scope gated by 0.61; Gemma 20/32 English in Filipino | | |
 
 ## Settings per run
 
@@ -327,4 +327,21 @@ Only `SYSTEM_PROMPT` changed (`v2` → `v3` in `src/rag.py`, targeting I-06, I-0
 
 ### Run 08: final unseen evaluation (50 questions)
 
-**⏳ next** · Frozen configuration (`PROMPT_VERSION = "v3"`, `sim_cutoff = 0.61`, `top_k = 4`, `BAAI/bge-m3` on CPU, `Qwen3-8B` and `Gemma 3 12B-IT` in 4-bit NF4). Run once against unseen set v2 (SHA-256 `bef34b6a803391c44c0bee5222316cbef933379ea17a0fca3ea7a70252bbd55e`).
+**2026-11-29 · Colab A100 · ✅ done** · folder [`Run08_2026-11-29_Final_unseen-v2`](Run08_2026-11-29_Final_unseen-v2/) · frozen config commit `0e79f75` · SHA-256 `bef34b6a803391c44c0bee5222316cbef933379ea17a0fca3ea7a70252bbd55e`
+
+Executed once against the 50 held-out unseen questions v2 (43 in-scope, 7 out-of-scope) using the frozen configuration (`PROMPT_VERSION = "v3"`, `top_k = 4`, `sim_cutoff = 0.61`, `BAAI/bge-m3` on CPU, `Qwen3-8B` and `Gemma 3 12B-IT` in 4-bit NF4 `bfloat16`, greedy decoding). Zero post-hoc tuning.
+
+| Metric (Dev n=40 vs. Unseen n=50) | Dev Qwen `v3` | Unseen Qwen `v3` | Dev Gemma `v3` | Unseen Gemma `v3` |
+|---|---|---|---|---|
+| Precision@4 / Recall@4 | 0.397 / 1.000 | **0.407 / 0.930** | 0.397 / 1.000 | **0.407 / 0.930** |
+| MRR@4 / nDCG@4 | 0.776 / 0.814 | **0.705 / 0.754** | 0.776 / 0.814 | **0.705 / 0.754** |
+| Refusal accuracy (OOS refused) | 0.975 (0.909) | **0.880 (1.000)** | 1.000 (1.000) | **0.880 (1.000)** |
+| In-scope wrongly refused | 0.000 | 0.140 (6/43, all < 0.61) | 0.000 | 0.140 (6/43, all < 0.61) |
+| Citation accuracy (uncited) | 1.000 (0) | **0.983 (0)** (`U38`) | 0.962 (1) | **0.983 (0)** (`U13`) |
+| English Qs in English / Taglish in Filipino | 22/22 / 5/7 | **32/32 / 5/5** | 2/22 / 7/7 | 12/32 / **5/5** |
+| Mean / median latency (s) | 8.56 / 8.38 | **6.79 / 6.28** | 14.12 / 15.62 | 13.15 / 14.00 |
+
+**Retrieval optimization & ranking experiments (`Exp_Phase3–5`, dev set only):**
+- **Top-K sweep (`runs/Exp_Phase3_topk_threshold/dev_retrieval_k8.csv`):** `K=1` (`recall 0.655, nDCG 0.655`), `K=2` (`0.759, 0.720`), **`K=4` (`1.000, MRR 0.776, nDCG 0.814` — optimal)**, `K=6` (`1.000, nDCG 0.796`), `K=8` (`1.000, nDCG 0.788`).
+- **Threshold sweep (`dev_threshold_sweep.csv`):** No-threshold `0.00` (`gate_acc 0.725`, `0/11` OOS refused), **`0.60–0.61` (`gate_acc 0.925`, `29/29` in-scope kept, `8/11` OOS refused — optimal)**, `>=0.62` drops in-scope questions (`d17`, `d03`, `d11`, `d30`).
+- **Ranking & reranking decision (`runs/Exp_Phase5_ranking/dev_ranking_analysis.csv`):** `0` missing chunks in Top-4/Top-8, `0` rank-induced refusals across the 10 `rank 2–4` dev questions (`0.0211` mean cosine gap to Rank 1). Dense `BGE-M3` cosine ranking retained; cross-encoder reranking documented as future work.

@@ -1,0 +1,5 @@
+config,refusal_acc,citation_acc,uncited,eng_in_english,taglish_in_fil,certainty_rec,mean_words,lat_mean_s,lat_med_s
+Qwen_v2,0.975,1.0,0,22/22,1/7,7/11,69.9,8.63,8.82
+Gemma_v2,1.0,0.981,0,22/22,1/7,5/11,72.8,28.44,27.79
+Qwen_v3,0.975,1.0,0,22/22,5/7,8/11,80.9,8.56,8.38
+Gemma_v3,1.0,0.962,1,2/22,7/7,7/11,73.0,14.12,15.62

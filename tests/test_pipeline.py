@@ -122,3 +122,22 @@ def test_evaluate_helpers(tmp_path):
 
     pages = ev.cited_pages("See (CPG p. 26, 27) and (CPG p. 104-105).")
     assert pages == {"26", "27", "104", "105"}
+
+
+def test_ndcg_and_retrieval_metrics():
+    import pandas as pd
+
+    assert ev._ndcg([True, False, False, False]) == 1.0
+    assert ev._ndcg([False, False, False, False]) == 0.0
+    assert round(ev._ndcg([False, True, False, False]), 4) == 0.6309
+
+    sample = pd.DataFrame([
+        {"in_scope": 1, "relevant_flags": [True, False, False, False]},
+        {"in_scope": 1, "relevant_flags": [False, True, False, False]},
+        {"in_scope": 0, "relevant_flags": [False, False, False, False]},
+    ])
+    m = ev.retrieval_metrics(sample)
+    assert m["n_in_scope"] == 2
+    assert m["recall@4"] == 1.0
+    assert m["mrr"] == 0.75
+    assert m["ndcg@4"] == 0.815

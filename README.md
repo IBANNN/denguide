@@ -60,32 +60,31 @@ Branch per task (`step1-index`, `step2-qwen-dev`, ...), open a pull request, and
 ## Running locally (CPU, no LLM)
 
 ```bash
-pip install -r requirements.txt
-python -m pytest -q                      # tests with stand-in models
-python -c "from src.ingest import run_ingest; print(run_ingest()[2])"   # cleaning + chunking
+uv sync                                  # Python 3.12 environment from pyproject.toml + uv.lock
+uv run pytest -q                         # CPU tests with stand-in models (10 tests)
+uv run python -c "from src.ingest import run_ingest; print(run_ingest()[2])"   # cleaning + chunking
 ```
+*(Or with pip: `pip install -r requirements.txt && python -m pytest -q`.)*
 The LLMs and BGE-M3 need a GPU for reasonable speed, so model runs happen on Colab.
 
 ## Unseen test set (leakage control)
 
 - 50 questions: one member wrote 40 **before any tuning**; 10 more (U41-U50) were added on 2026-11-26 to reach the course minimum of 50 (see `runs/README.md`).
-- The file lives only in the private Drive work folder (`eval/unseen/unseen_questions.csv`), not in this repo.
-- Its SHA-256 hash is recorded in the progress report. The notebook checks the hash before the final run.
-- It is committed here only after the final run (`FINAL_RUN_DONE = True` in the notebook).
+- The file lived only in the private Drive work folder (`eval/unseen/unseen_questions.csv`) throughout development.
+- Its SHA-256 hash (`bef34b6a803391c44c0bee5222316cbef933379ea17a0fca3ea7a70252bbd55e`) was verified before the final run (`FINAL_RUN_DONE = True`).
 
 ## Status
 
 - [x] Topic, users, knowledge base, model selection (see `docs/`)
 - [x] Cleaning and chunking (114 of 211 pages kept, 53 tables rebuilt, 151 chunks)
-- [x] Code for indexing, RAG, evaluation and app (tested with stand-ins)
-- [x] Step 1: unseen set written and hashed; Colab setup; BGE-M3 index; cutoff tuned on dev set (0.61, see `runs/README.md`, Run 01)
-- [ ] Step 2: practice runs of Qwen3-8B and Gemma 3 12B
-- [ ] Step 3: freeze settings; final unseen run, both models
-- [ ] Step 4: judge, blind ratings, charts, app screenshots, consultation
+- [x] Code for indexing, RAG, evaluation and app (tested with stand-ins, Python 3.12 + `uv`)
+- [x] Step 1: unseen set written and hashed; Colab setup; BGE-M3 index; cutoff tuned on dev set (`0.61`, Run 01)
+- [x] Step 2: dev runs of Qwen3-8B and Gemma 3 12B, prompt optimization (`v2` → `v3`), and Top-K / threshold / ranking experiments (Runs 02–07, `Exp_Phase3–5`)
+- [x] Step 3: frozen configuration (`outputs/results/config.json`) and final 50-question unseen evaluation for both models (Run 08; `Recall@4 0.930`, `nDCG@4 0.754`, `OOS refused 1.000`, `Citation 0.983`)
+- [ ] Step 4: blind human correctness ratings (`outputs/results/ratings.csv`), optional judge, final charts, app screenshots, consultation
 - [ ] Step 5: IEEE paper, notebook write-up, deck, video
 - [ ] Step 6: submit and demo
 
 ## AI use
 
-Parts of this code and documentation were drafted with Claude (Anthropic). The group reviews, runs and
-explains every part, and declares the AI use with full transcripts in the References section, as the course requires.
+Parts of this code, documentation, and evaluation analysis were assisted by Claude (Anthropic) and Google Gemini. The group authors, runs, validates, and explains every part of the submission, and declares all AI assistance with transcripts in the References section as required by the course.

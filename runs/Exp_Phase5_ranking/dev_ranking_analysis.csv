@@ -1,0 +1,11 @@
+id,type,first_rank,top_score,gap_to_r1,refused_q,refused_g,cited_not_given_q,cited_not_given_g
+d03,recommendation,3,0.6259,0.018,False,False,,
+d07,recommendation,2,0.7812,0.011,False,False,,
+d08,herbal,3,0.7231,0.02,False,False,,93.0
+d09,prevention,3,0.7663,0.009,False,False,,
+d17,numeric_table,4,0.6181,0.021,False,False,,
+d22,numeric_table,4,0.7336,0.024,False,False,,
+d23,numeric_table,4,0.7596,0.021,False,False,,
+d26,recommendation,2,0.7405,0.028,False,False,,
+d28,taglish,2,0.7136,0.004,False,False,,
+d31,taglish,4,0.7455,0.055,False,False,,
