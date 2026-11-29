@@ -26,28 +26,31 @@ How to read this page:
 | [Run 03](#run-03-step-2-dev-runs-attempt-2) | 2026-11-25 | 2. Dev runs | ✅ done | `dc574ee` (fixes from `5bb1978`) | cutoff as a gate; Gemma in float32 | both models: 12 of 12 in-scope answered, 3 of 3 refused; citation accuracy Qwen 25/25, Gemma 18/20 | I-07, I-08, I-09 |
 | [Run 04](#run-04-step-2-dev-runs-with-prompt-v2) | 2026-11-25 | 2. Dev runs | ✅ done | `8cd9609` | **prompt v2** (approved by Jessica Dorosan); citation check built into the evaluation | no "we"; uncited sentences Qwen 12→4, Gemma 7→2; citation accuracy Qwen 24/24, Gemma 22/23; Taglish still English | I-10 |
 | [Run 05](#run-05-baseline-on-dev-set-v2-attempt-1) | 2026-11-25 | Experiments | ❌ failed | `5709f88` | **dev set v2 (40 questions)** | retrieval recall@4 0.931, MRR 0.759; cutoff 0.61 no longer separates; Qwen complete (refusal 0.975); Gemma out of GPU memory at d16 | I-11, I-12, I-13 |
-| Run 06 | | Experiments | ⏳ next | | **BGE-M3 on the CPU during LLM runs**; d17 and d22 labels corrected | | |
+| [Run 06](#run-06-baseline-on-dev-set-v2-attempt-2) | 2026-11-29 | Experiments | ✅ done | `90539ec` | **BGE-M3 on CPU**, `bf16_or_fp32` (`bfloat16` on A100), d17/d22 fixed | recall@4 1.000, MRR 0.776; refusal Qwen 0.975 / Gemma 1.000; citation Qwen 1.000 / Gemma 0.981 | I-11 fixed; I-06, I-09, I-10, I-13 open |
+| [Run 07](#run-07-dev-set-v2-with-prompt-v3) | 2026-11-29 | Experiments | ✅ done | `d7e4612` | **prompt v3** (approved by Ricci Balugay; frozen for Phase 7) | Taglish Qwen 5/7, Gemma 7/7; certainty Qwen 8/11, Gemma 7/11; refusal Qwen 0.975 / Gemma 1.000 | Qwen Filipino herb mix-up (`d30`, `d40`); Gemma `d02`/`d08` citations |
+| [Run 08](#run-08-final-unseen-evaluation-50-questions) | | Final unseen | ⏳ next | | **Frozen prompt v3**, 50 unseen questions v2 | | |
 
 ## Settings per run
 
-| Setting | Run 01 | Run 02 | Run 03 | Run 04 | Run 05 | Run 06 |
-|---|---|---|---|---|---|---|
-| Chunk size / overlap (words) | 350 / 50 | 350 / 50 | 350 / 50 | 350 / 50 | 350 / 50 | 350 / 50 |
-| Embedding model | BGE-M3 | BGE-M3 | BGE-M3 | BGE-M3 | BGE-M3 | BGE-M3 |
-| Top-k | 4 | 4 | 4 | 4 | 4 | 4 |
-| Similarity cutoff | 0.61 | 0.61 | 0.61 | 0.61 | 0.61 (re-tuned) | re-tuned |
-| How the cutoff is applied | (retrieval only) | filter on each chunk | **gate on the best chunk** | gate on the best chunk | gate | gate |
-| Qwen3-8B compute dtype | | float16 | float16 | float16 | float16 | float16 |
-| Gemma 3 12B compute dtype | | float16 | **float32** | float32 | float32 | float32 |
-| Prompt | | v1 | v1 | **v2** | v2 | v2 |
-| Max new tokens / decoding | | 512 / greedy | 512 / greedy | 512 / greedy | 512 / greedy | 512 / greedy |
-| BGE-M3 device during LLM runs | | GPU | GPU | GPU | GPU | **CPU** |
-| Dev set | v1 (15) | v1 (15) | v1 (15) | v1 (15) | **v2 (40)** | v2 (40), d17/d22 fixed |
+| Setting | Run 01 | Run 02 | Run 03 | Run 04 | Run 05 | Run 06 | Run 07 |
+|---|---|---|---|---|---|---|---|
+| Chunk size / overlap (words) | 350 / 50 | 350 / 50 | 350 / 50 | 350 / 50 | 350 / 50 | 350 / 50 | 350 / 50 |
+| Embedding model | BGE-M3 | BGE-M3 | BGE-M3 | BGE-M3 | BGE-M3 | BGE-M3 | BGE-M3 |
+| Top-k | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| Similarity cutoff | 0.61 | 0.61 | 0.61 | 0.61 | 0.61 (re-tuned) | 0.61 | 0.61 |
+| How the cutoff is applied | (retrieval only) | filter on each chunk | **gate on the best chunk** | gate on the best chunk | gate | gate | gate |
+| Qwen3-8B compute dtype | | float16 | float16 | float16 | float16 | `auto` (`bfloat16` on A100) | `auto` (`bfloat16` on A100) |
+| Gemma 3 12B compute dtype | | float16 | **float32** | float32 | float32 | `bf16_or_fp32` (`bfloat16` on A100) | `bf16_or_fp32` (`bfloat16` on A100) |
+| Prompt | | v1 | v1 | **v2** | v2 | v2 | **v3** |
+| Max new tokens / decoding | | 512 / greedy | 512 / greedy | 512 / greedy | 512 / greedy | 512 / greedy | 512 / greedy |
+| BGE-M3 device during LLM runs | | GPU | GPU | GPU | GPU | **CPU** | CPU |
+| Dev set | v1 (15) | v1 (15) | v1 (15) | v1 (15) | **v2 (40)** | v2 (40), d17/d22 fixed | v2 (40), d17/d22 fixed |
 
 Prompt v1 is `SYSTEM_PROMPT` in `src/rag.py` as of commit `6aa7cc7`. Prompt v2 (`PROMPT_VERSION = "v2"`) adds rules for
 I-04 to I-09. It was drafted from the Run 03 development answers and approved by Jessica Dorosan on 2026-11-25, a member
 who did not write the unseen set. From Run 04 on, every result row records its prompt version. Any prompt change gets a
-new version number here.
+new version number here. Prompt v3 (`PROMPT_VERSION = "v3"`, commit `d7e4612`, approved by Ricci Balugay on 2026-11-29)
+targets I-06, I-09, I-10, and I-13 on dev set v2 and is frozen for Phase 7.
 
 ## Dev set versions
 
@@ -107,14 +110,14 @@ Mix of v2: 19 recommendation, 10 numeric, 8 prevention and herbal, 6 out-of-scop
 | I-03 | Run 02 | Retrieval | Cutoff applied to each chunk, so the answer chunk for d03 (p. 40, rank 3) never reached the LLM | Cutoff as a gate on the best chunk (`5bb1978`) | ✅ confirmed in Run 03 |
 | I-04 | Run 02 | Prompt | Qwen d09 says "recommends against" where the guideline says "suggests against" | Prompt v2 rule 4: keep the guideline's own verb | 🟡 Run 04: Qwen 2/7 → 6/7; d08 still "recommends against" |
 | I-05 | Run 02 | Prompt | d11 lists admission criteria from other groups (pp. 59-60, 2009 WHO) next to the DOH criteria | Prompt v2 rule 5: other groups named or left out | ✅ confirmed in Run 04 (WHO, PAHO, Malaysia named) |
-| I-06 | Run 02 | Prompt | Taglish questions answered in English (Qwen d12; Gemma d11 and d12) | Prompt v2 rule 8: Filipino or Taglish in, Filipino or Taglish out | ❌ not fixed: Run 04 0/2 both models; Run 05 Qwen 1/7 |
-| I-07 | Run 03 | Prompt | Qwen adds sentences without a citation, some not in the excerpts (d03: why IgM/IgG works after day 5) | Prompt v2 rules 1-2: no own explanations, every sentence cited | 🟡 Run 04: uncited sentences Qwen 12/44 → 4/32, Gemma 7/31 → 2/31 |
-| I-08 | Run 03 | Prompt | Gemma copies the guideline's "we recommend", so the answer reads as Denguide's own recommendation | Prompt v2 rule 3: third person ("The CPG recommends") | ✅ confirmed in Run 04 (0 answers with "we") |
-| I-09 | Run 03 | Model | Gemma cited 2 pages it was not given (d02 p. 33, d08 p. 93; the tawa-tawa recommendation is on p. 90) | Prompt v2 rule 2: cite only excerpt-label pages; citation accuracy now measured in every run | 🟡 Run 04: Gemma 18/20 → 22/23; the one left is "n = 93" (p. 96 table) read as p. 93 |
-| I-10 | Run 04 | Prompt | Strength and certainty left out more often with v2 (Gemma 6 → 4 of 9 recommendation answers, Qwen 7 → 6) | none yet | 🔍 open |
-| I-11 | Run 05 | Setup | Gemma 3 12B (float32) ran out of GPU memory on a long prompt, with BGE-M3 also on the GPU | BGE-M3 on the CPU before any LLM loads; `expandable_segments`; app embeds on the CPU | 🔁 check in Run 06 |
-| I-12 | Run 05 | Retrieval | On dev set v2 the cutoff no longer separates the groups: 3 out-of-scope questions score 0.620-0.633, the lowest in-scope 0.613 | none yet (experiments: reranker, hybrid retrieval) | 🔍 open |
-| I-13 | Run 05 | Prompt | Out-of-scope herbal question (d40, lagundi/kamote) answered with papaya evidence instead of a refusal | none yet | 🔍 open |
+| I-06 | Run 02 | Prompt | Taglish questions answered in English (Qwen d12; Gemma d11 and d12) | Prompt v3 rule 8: explicit Filipino/Taglish cues and phrasing examples | ✅ Gemma 7/7 in Run 07 (1/7 in Run 06); 🟡 Qwen 5/7 in Run 07 (1/7 in Run 06) |
+| I-07 | Run 03 | Prompt | Qwen adds sentences without a citation, some not in the excerpts (d03: why IgM/IgG works after day 5) | Prompt v2 rules 1-2: no own explanations, every sentence cited | 🟡 Run 04: uncited sentences Qwen 12/44 → 4/32, Gemma 7/31 → 2/31; 0 uncited answers in Run 06, 1 (Gemma) in Run 07 |
+| I-08 | Run 03 | Prompt | Gemma copies the guideline's "we recommend", so the answer reads as Denguide's own recommendation | Prompt v2 rule 3: third person ("The CPG recommends") | ✅ confirmed in Run 04, Run 06, and Run 07 (0 answers with "we") |
+| I-09 | Run 03 | Model | Gemma cited 2 pages it was not given (d02 p. 33, d08 p. 93; the tawa-tawa recommendation is on p. 90) | Prompt v3 rule 2: cite only `[Excerpt N \| CPG p. ...]` headers, never `n = 93` | 🟡 Run 06 Gemma 0.981 (`d08` p. 93); Run 07 Gemma 0.962 (`d02` p. 33, `d08` p. 93); Qwen 1.000 |
+| I-10 | Run 04 | Prompt | Strength and certainty left out more often with v2 (Gemma 6 → 4 of 9 recommendation answers, Qwen 7 → 6) | Prompt v3 rule 4: require both strength and certainty when stated in excerpts | 🟡 Run 06 → Run 07 (11 rec Qs): Qwen 7/11 → 8/11, Gemma 5/11 → 7/11 |
+| I-11 | Run 05 | Setup | Gemma 3 12B (float32) ran out of GPU memory on a long prompt, with BGE-M3 also on the GPU | BGE-M3 on CPU before any LLM loads; `bf16_or_fp32` (`bfloat16` on A100); `expandable_segments` | ✅ fixed and confirmed in Run 06 & Run 07 (Gemma peak 7.27 GB on A100) |
+| I-12 | Run 05 | Retrieval | On dev set v2 the cutoff no longer separates the groups: 3 out-of-scope questions score 0.620-0.633, the lowest in-scope 0.613 | Reranker/hybrid retrieval excluded by project scope; grounding prompt handles OOS overlap above cutoff | 🟡 Gemma refused 11/11 (1.000) in Run 06 & Run 07; Qwen refused 10/11 (0.909) |
+| I-13 | Run 05 | Prompt | Out-of-scope herbal question (d40, lagundi/kamote) answered with papaya evidence instead of a refusal | Prompt v3 rule 6: refuse if asked drug/herb is absent from excerpts | 🟡 Gemma refused cleanly in Run 06 & Run 07; Qwen still substituted papaya on `d40` |
 | I-14 | Run 01 (found 2026-11-26) | Cleaning | In 5 of 53 tables (pp. 29-30, 42-44) a two-line column header is cut: "No. of Studies (No. of" instead of "No. of Studies (No. of participants)". The values are intact. | none yet | 🔍 open, minor |
 
 Status key: ✅ fixed and confirmed · 🟡 improved, not fully fixed · 🔁 fixed, waiting for the next run to confirm · ❌ change did not work · 🔍 open.
@@ -295,6 +298,33 @@ citation accuracy 1.000, Taglish in Filipino 1 of 7, 8.45 s per question. Gemma 
 
 ### Run 06: baseline on dev set v2, attempt 2
 
-**⏳ next** · save message `save_to_github("Run 06: baseline on dev set v2 (40 questions)")`.
-Same as Run 05 with BGE-M3 on the CPU during the LLM runs and the two label fixes. This run is the
-baseline for the experiments (top-k, chunk size, reranker, hybrid retrieval, prompt v3).
+**2026-11-29 · Colab A100 · ✅ done** · folder [`Run06_2026-11-29_Exp_baseline-dev-v2`](Run06_2026-11-29_Exp_baseline-dev-v2/) · code `90539ec` · outputs commit `af2d08b`
+
+Baseline across all 40 questions of dev set v2 with `PROMPT_VERSION = "v2"`, BGE-M3 offloaded to CPU before LLM loading (fixing I-11), `bf16_or_fp32` (`bfloat16` on A100), and the d17/d22 label fixes. Retrieval: **precision@4 0.397**, **recall@4 1.000**, **MRR 0.776** across 29 in-scope questions.
+
+| Model | Refusal accuracy | Out-of-scope refused | In-scope wrongly refused | Citation accuracy | Uncited answers | Taglish in Filipino/Taglish | Certainty (11 rec Qs) | Mean / median latency |
+|---|---|---|---|---|---|---|---|---|
+| Qwen3-8B (`bfloat16`, 5.66 GB) | 0.975 (39/40) | 0.909 (10/11) | 0.000 (0/29) | 1.000 | 0 | 1 / 7 (`d29`) | 7 / 11 | 8.63 / 8.82 s |
+| Gemma 3 12B-IT (`bfloat16`, 7.27 GB) | 1.000 (40/40) | 1.000 (11/11) | 0.000 (0/29) | 0.981 (`d08` p. 93) | 0 | 1 / 7 (`d29`) | 5 / 11 | 28.44 / 27.79 s |
+
+### Run 07: dev set v2 with prompt v3
+
+**2026-11-29 · Colab A100 · ✅ done** · folder [`Run07_2026-11-29_Exp_prompt-v3`](Run07_2026-11-29_Exp_prompt-v3/) · code `d7e4612` · outputs commit `3839f5a`
+
+Only `SYSTEM_PROMPT` changed (`v2` → `v3` in `src/rag.py`, targeting I-06, I-09, I-10, and I-13). Retrieval is identical to Run 06 (**precision@4 0.397**, **recall@4 1.000**, **MRR 0.776**).
+
+| Measure (40 dev v2 questions) | Qwen `v2` → `v3` | Gemma `v2` → `v3` |
+|---|---|---|
+| Refusal accuracy | 0.975 → 0.975 | 1.000 → **1.000** |
+| Citation accuracy | 1.000 → **1.000** | 0.981 → 0.962 (`d02` p. 33, `d08` p. 93) |
+| Answers without citation | 0 → 0 | 0 → 1 |
+| Answers with `"we recommend / suggest"` | 0 → 0 | 0 → 0 |
+| Taglish answered in Filipino or Taglish (of 7) | 1/7 → **5/7** | 1/7 → **7/7** |
+| Certainty stated on recommendation Qs (of 11) | 7/11 → **8/11** | 5/11 → **7/11** |
+| Mean / median latency | 8.63/8.82 → 8.56/8.38 s | 28.44/27.79 → 14.12/15.62 s |
+
+**Key finding & freeze decision.** Prompt `v3` achieved 7/7 Filipino/Taglish compliance on Gemma 3 12B-IT (with 1.000 refusal accuracy, including refusing `d40` lagundi/kamote and rejecting guava on `d30`). On Qwen3-8B, switching into Filipino exposed a multilingual herbal-substitution failure on `d30` (answered guava question with papaya) and `d40` (equated lagundi with *Carica papaya*). Prompt `v3` is frozen for Phase 7 final unseen evaluation.
+
+### Run 08: final unseen evaluation (50 questions)
+
+**⏳ next** · Frozen configuration (`PROMPT_VERSION = "v3"`, `sim_cutoff = 0.61`, `top_k = 4`, `BAAI/bge-m3` on CPU, `Qwen3-8B` and `Gemma 3 12B-IT` in 4-bit NF4). Run once against unseen set v2 (SHA-256 `bef34b6a803391c44c0bee5222316cbef933379ea17a0fca3ea7a70252bbd55e`).
