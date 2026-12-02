@@ -1,0 +1,9 @@
+config,K,precision@K,recall@K,mrr,ndcg@K
+dev_40 | 4-Docs + Reranker,1,0.793,0.793,0.793,0.793
+dev_40 | 4-Docs + Reranker,2,0.621,0.897,0.845,0.858
+dev_40 | 4-Docs + Reranker,3,0.471,0.931,0.856,0.865
+dev_40 | 4-Docs + Reranker,4,0.397,1.0,0.874,0.888
+unseen_50 | 4-Docs + Reranker,1,0.698,0.698,0.698,0.698
+unseen_50 | 4-Docs + Reranker,2,0.523,0.814,0.756,0.771
+unseen_50 | 4-Docs + Reranker,3,0.442,0.93,0.795,0.825
+unseen_50 | 4-Docs + Reranker,4,0.401,0.977,0.806,0.827

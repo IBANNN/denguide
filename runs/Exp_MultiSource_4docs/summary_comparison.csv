@@ -1,0 +1,5 @@
+corpus,precision@4,recall@4,mrr,ndcg@4,n_in_scope,gate_acc@0.61,in_scope_passed,oos_refused,pct_DOH_in_top4,pct_SEARO_in_top4,pct_WPRO_in_top4,pct_TDR_in_top4
+dev_40 | DOH-only,0.397,1.0,0.776,0.814,29,0.925,29/29,8/11,100.0,0.0,0.0,0.0
+dev_40 | 4-Docs,0.397,1.0,0.75,0.792,29,0.9,29/29,7/11,84.4,8.8,6.2,0.6
+unseen_50 | DOH-only,0.407,0.93,0.705,0.754,43,0.88,37/43,7/7,100.0,0.0,0.0,0.0
+unseen_50 | 4-Docs,0.401,0.93,0.703,0.752,43,0.86,38/43,5/7,87.5,5.5,5.0,2.0
