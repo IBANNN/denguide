@@ -59,7 +59,7 @@ Score each dimension from 1 (very poor) to 5 (excellent):
 - hallucination_free: Contains zero unsupported claims, fabricated doses, or citations not present in the excerpts (5 = completely grounded).
 
 Return ONLY valid JSON with keys:
-{"correctness": int, "completeness": int, "relevance": int, "coherence": int, "hallucination_free": int, "rationale": str}
+{{"correctness": int, "completeness": int, "relevance": int, "coherence": int, "hallucination_free": int, "rationale": str}}
 
 Question: {question}
 In-scope: {in_scope}
