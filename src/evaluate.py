@@ -102,10 +102,12 @@ def retrieval_metrics(table):
         return {}
     precision = t["relevant_flags"].apply(lambda f: sum(f) / len(f) if f else 0.0)
     recall = t["relevant_flags"].apply(lambda f: 1.0 if any(f) else 0.0)
+    f1 = (2 * precision * recall / (precision + recall)).fillna(0.0)
     mrr = t["relevant_flags"].apply(lambda f: next((1 / (i + 1) for i, x in enumerate(f) if x), 0.0))
     ndcg = t["relevant_flags"].apply(_ndcg)
     k = len(t["relevant_flags"].iloc[0])
     return {f"precision@{k}": round(precision.mean(), 3), f"recall@{k}": round(recall.mean(), 3),
+            f"f1@{k}": round(f1.mean(), 3),
             "mrr": round(mrr.mean(), 3), f"ndcg@{k}": round(ndcg.mean(), 3),
             "n_in_scope": int(len(t))}
 
@@ -143,11 +145,18 @@ def run_questions(rag, questions, model_name, out_csv=None):
             "question": q.question, "reference_answer": q.reference_answer,
             "answer": res["answer"], "refused": res["refused"], "error": res["error"],
             "latency_s": res["latency_s"],
+            "ttft_s": res.get("ttft_s"),
+            "gen_tok_per_s": res.get("gen_tok_per_s"),
+            "input_tokens": res.get("input_tokens", 0),
+            "output_tokens": res.get("output_tokens", 0),
+            "total_tokens": res.get("total_tokens", 0),
             "top_score": res["retrieved"][0]["score"] if res["retrieved"] else -1.0,
+            "retrieved_chunk_ids": " | ".join(h["chunk_id"] for h in res["retrieved"]),
             "retrieved_pages": " | ".join(h["pages"] for h in res["retrieved"]),
             "used_pages": " | ".join(h["pages"] for h in res["used"]),
             "relevant_flags": [bool(gold & _hit_pages(h)) for h in res["retrieved"]],
             "context": "\n\n".join(f"[p. {h['pages']}] {h['text']}" for h in res["used"]),
+            "used_contexts_json": json.dumps([h["text"] for h in res["used"]], ensure_ascii=False),
             "prompt_version": PROMPT_VERSION,
         })
         # Citation check: every cited page should be one of the pages the LLM was given.

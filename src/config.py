@@ -53,27 +53,32 @@ CONFIG = {
     "embed_max_length": 1024,
     "collection": "denguide",
 
-    # Retrieval
-    "top_k": 4,
-    "sim_cutoff": 0.45,      # cosine similarity; tune with tune_cutoff() on the DEV set only
+    # Retrieval & two-stage cross-encoder reranking (DOH CPG 2023 only)
+    "use_reranker": True,
+    "reranker_model": "BAAI/bge-reranker-v2-m3",
+    "reranker_max_length": 512,
+    "candidate_k": 10,          # Stage 1 BGE-M3 candidates before reranking
+    "top_k": 2,                 # Stage 2 final chunks passed to LLM
+    "reranker_cutoff": 0.5917,  # Dev-tuned cross-encoder gate (frozen for unseen)
+    "sim_cutoff": 0.61,         # Dense-only cosine fallback cutoff when use_reranker=False
 
     # Generators (Hugging Face IDs)
     "llms": {
         "Qwen3-8B": "Qwen/Qwen3-8B",
-        "Gemma 3 12B": "google/gemma-3-12b-it",
+        "Gemma 4 31B": "google/gemma-4-31B-it",
+        # Swap-in MoE fallback if latency/results need faster generation:
+        # "Gemma 4 26B-A4B": "google/gemma-4-26B-A4B-it",
     },
-    # Number format for 4-bit compute. "auto" = bfloat16 on GPUs that support it (L4, A100),
-    # float16 on the T4. If Gemma gives empty or garbled text on a T4, set its value to "float32".
-    # Gemma 3 gave empty output in float16 on the T4 (Step 2, 2026-11-25), so it runs in float32.
-    "compute_dtype": {"Qwen3-8B": "auto", "Gemma 3 12B": "bf16_or_fp32"},
+    # Number format for 4-bit compute. "auto" = bfloat16 on Ampere+ (L4, A100), float16 on T4.
+    "compute_dtype": {"Qwen3-8B": "auto", "Gemma 4 31B": "bf16_or_fp32"},
     "max_new_tokens": 512,
     "do_sample": False,          # greedy decoding = same answer every run
 
     # App limits
     "max_query_chars": 500,
 
-    # Optional LLM judge (Gemini API key needed)
-    "judge_model": "gemini-2.5-flash",
+    # Independent LLM judge for RAGAS (Cat 04) & LLM-as-a-Judge (Cat 05)
+    "judge_model": "gemini-3.8-flash",  # fallback: "gemini-4-argon"
 
     "seed": 42,
 }
@@ -97,7 +102,7 @@ def load_frozen_config(path=CONFIG_PATH):
 
 
 def save_override(**values):
-    """Store tuned settings (e.g. sim_cutoff=0.52) in WORK_DIR so the app picks them up."""
+    """Store tuned settings (e.g. sim_cutoff=0.61) in WORK_DIR so the app picks them up."""
     current = json.loads(OVERRIDE_PATH.read_text()) if OVERRIDE_PATH.exists() else {}
     current.update(values)
     OVERRIDE_PATH.parent.mkdir(parents=True, exist_ok=True)

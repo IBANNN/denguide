@@ -1,12 +1,13 @@
 """
-Local LLM wrapper for the two compared generators (Qwen3-8B and Gemma 3 12B-IT).
+Local LLM wrapper for the compared generators (Qwen3-8B and Gemma 4 31B-IT).
 
-Both models are loaded from Hugging Face in 4-bit NF4 so they fit on a free Colab T4 GPU.
+Both models are loaded from Hugging Face in 4-bit NF4 on Colab GPU.
 Only one model should be on the GPU at a time: call unload() before loading the other.
 """
 import gc
 import re
 import threading
+import time
 
 import torch
 from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig,
@@ -14,7 +15,7 @@ from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfi
 
 from .config import CONFIG
 
-THINK_BLOCK = re.compile(r"<think>.*?</think>", re.DOTALL)
+THINK_BLOCK = re.compile(r"<(?:think|thought)>.*?</(?:think|thought)>", re.DOTALL)
 
 
 def free_gpu():
@@ -59,17 +60,22 @@ class LocalLLM:
             bnb_4bit_use_double_quant=True,
         )
         self.tokenizer = AutoTokenizer.from_pretrained(self.model_id)
-        # AutoModelForCausalLM maps Gemma 3 to Gemma3ForConditionalGeneration (text input works).
         self.model = AutoModelForCausalLM.from_pretrained(
             self.model_id, quantization_config=quant, dtype=dtype, device_map="auto")
         self.model.eval()
-        self.is_qwen3 = "qwen3" in self.model_id.lower()
+        low = self.model_id.lower()
+        self.is_qwen3 = "qwen3" in low
+        self.is_gemma4 = "gemma-4" in low
 
     # ------------------------------------------------------------ prompt -> tensors
     def _inputs(self, messages):
-        extra = {"enable_thinking": False} if self.is_qwen3 else {}   # Qwen3: no reasoning trace
-        prompt = self.tokenizer.apply_chat_template(
-            messages, tokenize=False, add_generation_prompt=True, **extra)
+        extra = {"enable_thinking": False} if (self.is_qwen3 or self.is_gemma4) else {}
+        try:
+            prompt = self.tokenizer.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True, **extra)
+        except TypeError:
+            prompt = self.tokenizer.apply_chat_template(
+                messages, tokenize=False, add_generation_prompt=True)
         # The chat template already contains special tokens such as <bos>.
         return self.tokenizer(prompt, return_tensors="pt", add_special_tokens=False).to(self.model.device)
 
@@ -91,6 +97,55 @@ class LocalLLM:
         new_tokens = output[0][inputs["input_ids"].shape[1]:]
         text = self.tokenizer.decode(new_tokens, skip_special_tokens=True)
         return THINK_BLOCK.sub("", text).strip()
+
+    def generate_with_metrics(self, messages):
+        """Generate an answer while recording TTFT, latency, tok/s, and token counts (Cat 06)."""
+        t0 = time.perf_counter()
+        inputs = self._inputs(messages)
+        input_tokens = int(inputs["input_ids"].shape[1])
+        streamer = TextIteratorStreamer(self.tokenizer, skip_prompt=True, skip_special_tokens=True)
+        kwargs = self._gen_kwargs(inputs)
+        kwargs["streamer"] = streamer
+        error = []
+
+        def _run():
+            try:
+                with torch.inference_mode():
+                    self.model.generate(**kwargs)
+            except Exception as exc:
+                error.append(exc)
+            finally:
+                streamer.end()
+
+        thread = threading.Thread(target=_run, daemon=True)
+        thread.start()
+
+        pieces = []
+        ttft_s = None
+        for piece in streamer:
+            if ttft_s is None and piece:
+                ttft_s = time.perf_counter() - t0
+            pieces.append(piece)
+
+        thread.join()
+        if error:
+            raise error[0]
+
+        gen_latency_s = time.perf_counter() - t0
+        raw_text = "".join(pieces)
+        text = THINK_BLOCK.sub("", raw_text).strip()
+        output_tokens = len(self.tokenizer.encode(raw_text, add_special_tokens=False)) if raw_text else 0
+        ttft_val = round(ttft_s if ttft_s is not None else gen_latency_s, 3)
+        tok_per_s = round(output_tokens / max(gen_latency_s, 1e-6), 2)
+        return {
+            "text": text,
+            "ttft_s": ttft_val,
+            "gen_latency_s": round(gen_latency_s, 3),
+            "gen_tok_per_s": tok_per_s,
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "total_tokens": input_tokens + output_tokens,
+        }
 
     def stream(self, messages):
         """Yield the answer piece by piece (used by the Streamlit app)."""

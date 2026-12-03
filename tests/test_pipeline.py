@@ -67,7 +67,7 @@ def test_evaluation_on_dev_set(rag):
     assert len(dev) == 40
     table = ev.retrieval_table(rag, dev)
     metrics = ev.retrieval_metrics(table)
-    assert 0 <= metrics["recall@4"] <= 1
+    assert 0 <= metrics[f"recall@{rag.top_k}"] <= 1
     cutoff, curve = ev.tune_cutoff(table)
     assert 0.3 <= cutoff <= 0.8
     results = ev.run_questions(rag, dev, "fake")
@@ -82,7 +82,7 @@ def test_llm_pick_dtype_and_think_strip():
 
     with patch("torch.cuda.is_available", return_value=False):
         assert llm.pick_dtype("Qwen3-8B") == torch.float16
-        assert llm.pick_dtype("Gemma 3 12B") == torch.float32
+        assert llm.pick_dtype("Gemma 4 31B") == torch.float32
 
     with (
         patch("torch.cuda.is_available", return_value=True),
@@ -90,7 +90,7 @@ def test_llm_pick_dtype_and_think_strip():
         patch("torch.cuda.is_bf16_supported", return_value=True),
     ):
         assert llm.pick_dtype("Qwen3-8B") == torch.bfloat16
-        assert llm.pick_dtype("Gemma 3 12B") == torch.bfloat16
+        assert llm.pick_dtype("Gemma 4 31B") == torch.bfloat16
 
     assert llm.THINK_BLOCK.sub("", "<think>hidden</think>Answer (CPG p. 26)").strip() == "Answer (CPG p. 26)"
 
@@ -141,3 +141,79 @@ def test_ndcg_and_retrieval_metrics():
     assert m["recall@4"] == 1.0
     assert m["mrr"] == 0.75
     assert m["ndcg@4"] == 0.815
+
+def test_prompt_v31_and_rubric_metrics():
+    import pandas as pd
+    from src import rag, evaluate as ev, metrics_rubric as mr
+
+    assert rag.PROMPT_VERSION == "v3.1"
+    assert "strictly in English" in rag.SYSTEM_PROMPT
+
+    # Check F1@K in retrieval_metrics
+    tbl = pd.DataFrame([
+        {"in_scope": 1, "relevant_flags": [True, False]},
+        {"in_scope": 1, "relevant_flags": [True, True]},
+    ])
+    rm = ev.retrieval_metrics(tbl)
+    assert rm["precision@2"] == 0.75
+    assert rm["recall@2"] == 1.0
+    assert rm["f1@2"] == 0.833
+
+    # Check ROUGE, citation stripping, efficiency, and master summary table
+    df = pd.DataFrame([
+        {
+            "id": "Q1", "in_scope": 1, "refused": False,
+            "question": "Is NS1 recommended?",
+            "reference_answer": "Yes, NS1 RDT is recommended for suspected dengue.",
+            "answer": "Yes, NS1 RDT is recommended for suspected dengue (CPG p. 26).",
+            "relevant_flags": [True, False],
+            "latency_s": 4.2, "ttft_s": 0.9, "gen_tok_per_s": 18.5,
+            "input_tokens": 410, "output_tokens": 32, "total_tokens": 442,
+        }
+    ])
+    assert "(CPG" not in mr.strip_citations(df["answer"].iloc[0])
+    df = mr.compute_rouge_df(df)
+    assert df["rouge1_f1"].iloc[0] == 1.0
+    assert df["rougeL_f1"].iloc[0] == 1.0
+
+    summary = mr.build_rubric_summary_table({"TestModel": df})
+    assert summary["f1@K"].iloc[0] == 0.667
+    assert summary["ttft_s_mean"].iloc[0] == 0.9
+    assert summary["gen_tok_per_s_mean"].iloc[0] == 18.5
+    assert summary["total_tokens_mean"].iloc[0] == 442.0
+
+
+def test_reranker_reorders_and_gates():
+    from types import SimpleNamespace
+    from src.rag import DenguideRAG
+
+    class FakeNode:
+        def __init__(self, nid, text, pages):
+            self.node_id = nid
+            self._text = text
+            self.metadata = {"pages": pages}
+        def get_content(self):
+            return self._text
+
+    class FakeRetriever:
+        def retrieve(self, q):
+            return [
+                SimpleNamespace(node=FakeNode("c1", "less relevant", "10"), score=0.9),
+                SimpleNamespace(node=FakeNode("c2", "exact answer", "26"), score=0.7),
+                SimpleNamespace(node=FakeNode("c3", "noise", "99"), score=0.6),
+            ]
+
+    class FakeIndex:
+        def as_retriever(self, similarity_top_k):
+            return FakeRetriever()
+
+    class FakeReranker:
+        def predict(self, pairs):
+            return [0.20, 0.91, 0.05]
+
+    r = DenguideRAG(FakeIndex(), top_k=2, reranker=FakeReranker(), candidate_k=3)
+    hits = r.retrieve("test question")
+    assert len(hits) == 2
+    assert hits[0]["chunk_id"] == "c2"
+    assert hits[0]["score"] == 0.91
+    assert len(r.relevant(hits)) == 2
