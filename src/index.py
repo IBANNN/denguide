@@ -13,7 +13,7 @@ from llama_index.vector_stores.chroma import ChromaVectorStore
 
 from .config import CONFIG, CHROMA_DIR
 
-META_KEYS = ["pages", "page_start", "page_end", "chapter", "question",
+META_KEYS = ["source_doc", "pages", "page_start", "page_end", "chapter", "question",
              "question_title", "section", "n_words"]
 
 
@@ -56,7 +56,7 @@ def chunks_to_nodes(chunks):
     """Wrap each chunk dict in a LlamaIndex TextNode. Metadata is stored but not embedded."""
     nodes = []
     for c in chunks:
-        node = TextNode(id_=c["chunk_id"], text=c["text"], metadata={k: c[k] for k in META_KEYS})
+        node = TextNode(id_=c["chunk_id"], text=c["text"], metadata={k: c.get(k, "DOH CPG 2023" if k == "source_doc" else "") for k in META_KEYS})
         # The section header is already inside the text, so metadata is kept out of
         # the embedding and out of the LLM prompt (we format the prompt ourselves).
         node.excluded_embed_metadata_keys = META_KEYS

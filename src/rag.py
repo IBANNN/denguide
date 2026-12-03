@@ -42,7 +42,8 @@ def format_context(hits):
     blocks = []
     for i, h in enumerate(hits, 1):
         pages = h["pages"].replace(",", ", ")
-        blocks.append(f"[Excerpt {i} | CPG p. {pages}]\n{h['text']}")
+        src = h.get("source_doc", "DOH CPG 2023")
+        blocks.append(f"[Excerpt {i} | {src}, p. {pages}]\n{h['text']}")
     return "\n\n".join(blocks)
 
 
@@ -90,7 +91,7 @@ class DenguideRAG:
             m = r.node.metadata
             dense_score = round(score_to_cosine(r.score), 4)
             hits.append({
-                "chunk_id": r.node.node_id, "text": r.node.get_content(),
+                "chunk_id": r.node.node_id, "source_doc": m.get("source_doc", "DOH CPG 2023"), "text": r.node.get_content(),
                 "score": dense_score, "dense_score": dense_score,
                 "pages": str(m.get("pages", "")), "question": m.get("question", ""),
                 "section": m.get("section", ""), "chapter": m.get("chapter", ""),
