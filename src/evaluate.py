@@ -3,16 +3,20 @@ Evaluation on the development and unseen question sets.
 
 Question CSV columns
     id, question, type, reference_answer, gold_pages, in_scope
-    gold_pages: printed CPG page numbers separated by ";" (empty for out-of-scope questions)
-    in_scope:   1 if the guideline answers it, 0 if not
+    gold_pages: printed page numbers separated by ";", written "source:page", for example
+                "cpg:26;wpro2013:29". A bare number such as "26" means the DOH CPG (older question files).
+                Empty for out-of-scope questions.
+    in_scope:   1 if the sources answer it, 0 if not
 
 Metrics
     Retrieval precision@k, recall@k (hit rate), MRR   - from gold_pages, before the cutoff
     Refusal accuracy                                  - out-of-scope refused, in-scope answered
-    Citation accuracy                                 - cited pages that were among the excerpts given
+    Citation accuracy                                 - cited (source, page) pairs that were among the excerpts given
+    Source coverage                                   - for questions that need 2+ sources: were all of them retrieved
     Faithfulness                                      - optional Gemini judge on answered questions
     Latency                                           - seconds per question
 """
+import os
 import hashlib
 import json
 import re
@@ -22,7 +26,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .config import CONFIG
+from .config import CONFIG, SOURCES, CPG_ID
 from .rag import PROMPT_VERSION
 
 
@@ -39,32 +43,52 @@ def file_sha256(path):
 
 
 def _gold(pages_str):
-    return {p.strip() for p in str(pages_str).split(";") if p.strip()}
+    """Gold pages as a set of "source:page". A bare page number belongs to the DOH CPG."""
+    out = set()
+    for p in str(pages_str).split(";"):
+        p = p.strip()
+        if p:
+            out.add(p if ":" in p else f"{CPG_ID}:{p}")
+    return out
 
 
 def _hit_pages(hit):
-    return {p.strip() for p in hit["pages"].split(",") if p.strip()}
+    """Pages of one retrieved chunk as a set of "source:page"."""
+    return {f"{hit['source_id']}:{p.strip()}" for p in hit["pages"].split(",") if p.strip()}
 
 
-CITATION = re.compile(r"CPG p\.\s*([0-9ivx,;\s\-–]+(?:and\s+[0-9ivx]+)?)")
+def _gold_sources(gold):
+    return {g.split(":")[0] for g in gold}
+
+
+_CITE_TO_ID = {s["cite"]: s["id"] for s in SOURCES}
+_PAGES = r"([0-9ivx]+(?:\s*[-–]\s*[0-9ivx]+)?(?:\s*(?:,|;|and)\s*[0-9ivx]+(?:\s*[-–]\s*[0-9ivx]+)?)*)"
+# (DOH CPG, p. 26)  (WHO WPRO 2013, pp. 29-30)  and the old v1/v2 form "CPG p. 26"
+CITATION = re.compile(r"(" + "|".join(re.escape(c) for c in sorted(_CITE_TO_ID, key=len, reverse=True)) +
+                      r"|\bCPG)\s*,?\s*pp?\.\s*" + _PAGES)
 
 
 def cited_pages(answer):
-    """Page numbers cited in an answer, e.g. "(CPG p. 26, 27)" or "(CPG p. 104-105)" -> {"26", "27", ...}."""
+    """(source, page) pairs cited in an answer, e.g. "(DOH CPG, p. 26, 27)" -> {"cpg:26", "cpg:27"}."""
     pages = set()
     for m in CITATION.finditer(str(answer)):
-        for part in re.split(r"[,;\s]+|and", m.group(1)):
+        source = _CITE_TO_ID.get(m.group(1), CPG_ID)
+        for part in re.split(r"[,;\s]+|and", m.group(2)):
             part = part.strip()
-            if re.fullmatch(r"\d+[-–]\d+", part):
+            if re.fullmatch(r"\d+\s*[-–]\s*\d+", part):
                 start, end = map(int, re.split(r"[-–]", part))
-                pages |= {str(p) for p in range(start, end + 1)}
+                pages |= {f"{source}:{p}" for p in range(start, end + 1)}
             elif re.fullmatch(r"\d+|[ivx]+", part):
-                pages.add(part)
+                pages.add(f"{source}:{part}")
     return pages
 
 
 def _sorted_pages(pages):
-    return ";".join(sorted(pages, key=lambda p: (len(p), p)))
+    return ";".join(sorted(pages, key=lambda p: (p.split(":")[0], len(p.split(":")[1]), p.split(":")[1])))
+
+
+def _hit_label(h):
+    return f"{h['source_id']}:{h['pages']}"
 
 
 # ---------------------------------------------------------------- retrieval only
@@ -75,10 +99,13 @@ def retrieval_table(rag, questions):
         hits = rag.retrieve(q.question)
         gold = _gold(q.gold_pages)
         relevant = [bool(gold & _hit_pages(h)) for h in hits]
+        found = {g.split(":")[0] for g in gold for h in hits if g in _hit_pages(h)}
         rows.append({
             "id": q.id, "type": q.type, "in_scope": q.in_scope,
             "top_score": hits[0]["score"] if hits else -1.0,
-            "retrieved_pages": " | ".join(h["pages"] for h in hits),
+            "gold_sources": ";".join(sorted(_gold_sources(gold))),
+            "sources_found": ";".join(sorted(found)),
+            "retrieved_pages": " | ".join(_hit_label(h) for h in hits),
             "scores": " | ".join(f"{h['score']:.3f}" for h in hits),
             "relevant_flags": relevant,
         })
@@ -96,6 +123,31 @@ def retrieval_metrics(table):
     k = len(t["relevant_flags"].iloc[0])
     return {f"precision@{k}": round(precision.mean(), 3), f"recall@{k}": round(recall.mean(), 3),
             "mrr": round(mrr.mean(), 3), "n_in_scope": int(len(t))}
+
+
+def retrieval_by_source(table):
+    """
+    Recall@k per source: for every in-scope question whose gold pages include a source, was a gold page of that
+    source retrieved? A source that never wins shows a low value here even if overall recall looks fine.
+    Questions with gold pages in two sources count once for each source.
+    """
+    rows = []
+    t = table[table["in_scope"] == 1]
+    for src in SOURCES:
+        sub = t[t["gold_sources"].str.split(";").apply(lambda g: src["id"] in g)]
+        if len(sub):
+            hit = sub["sources_found"].str.split(";").apply(lambda f: src["id"] in f)
+            rows.append({"source": src["cite"], "n_questions": len(sub), "recall": round(hit.mean(), 3)})
+    return pd.DataFrame(rows)
+
+
+def cross_source_metrics(table):
+    """For questions that need two or more sources: share where at least one gold page of every needed source was retrieved."""
+    t = table[(table["in_scope"] == 1) & (table["gold_sources"].str.count(";") >= 1)]
+    if t.empty:
+        return {}
+    ok = [set(g.split(";")) <= set(f.split(";")) for g, f in zip(t["gold_sources"], t["sources_found"])]
+    return {"n_cross_source": int(len(t)), "all_sources_retrieved": round(sum(ok) / len(ok), 3)}
 
 
 def tune_cutoff(table, grid=None):
@@ -123,7 +175,14 @@ def tune_cutoff(table, grid=None):
 def run_questions(rag, questions, model_name, out_csv=None):
     """Answer every question with the current LLM and save one row per question."""
     rows = []
+    partial = (str(out_csv) + ".partial.csv") if out_csv else None
+    if partial and os.path.exists(partial):          # resume after a crash: keep finished questions
+        rows = pd.read_csv(partial).to_dict("records")
+        print(f"Resuming: {len(rows)} questions already done in {partial}")
+    done = {r["id"] for r in rows}
     for q in questions.itertuples():
+        if q.id in done:
+            continue
         res = rag.answer(q.question)
         gold = _gold(q.gold_pages)
         rows.append({
@@ -132,10 +191,11 @@ def run_questions(rag, questions, model_name, out_csv=None):
             "answer": res["answer"], "refused": res["refused"], "error": res["error"],
             "latency_s": res["latency_s"],
             "top_score": res["retrieved"][0]["score"] if res["retrieved"] else -1.0,
-            "retrieved_pages": " | ".join(h["pages"] for h in res["retrieved"]),
-            "used_pages": " | ".join(h["pages"] for h in res["used"]),
+            "gold_sources": ";".join(sorted(_gold_sources(gold))),
+            "retrieved_pages": " | ".join(_hit_label(h) for h in res["retrieved"]),
+            "used_pages": " | ".join(_hit_label(h) for h in res["used"]),
             "relevant_flags": [bool(gold & _hit_pages(h)) for h in res["retrieved"]],
-            "context": "\n\n".join(f"[p. {h['pages']}] {h['text']}" for h in res["used"]),
+            "context": "\n\n".join(f"[{h['cite']}, p. {h['pages']}] {h['text']}" for h in res["used"]),
             "prompt_version": PROMPT_VERSION,
         })
         # Citation check: every cited page should be one of the pages the LLM was given.
@@ -143,10 +203,16 @@ def run_questions(rag, questions, model_name, out_csv=None):
         cited = set() if res["refused"] else cited_pages(res["answer"])
         rows[-1].update(pages_given=_sorted_pages(given), pages_cited=_sorted_pages(cited),
                         cited_not_given=_sorted_pages(cited - given))
-        print(f"{q.id:>6} | {res['latency_s']:>5}s | refused={res['refused']} | {res['answer'][:70]!r}")
+        rows[-1]["trimmed"] = bool(res.get("trimmed", False))
+        print(f"{q.id:>6} | {res['latency_s']:>5}s | refused={res['refused']} | {res['answer'][:70]!r}"
+              + (" | trimmed to 3 excerpts (GPU memory)" if res.get("trimmed") else ""))
+        if partial:
+            pd.DataFrame(rows).to_csv(partial, index=False)      # progress is saved after every question
     df = pd.DataFrame(rows)
     if out_csv:
         df.to_csv(out_csv, index=False)
+        if partial and os.path.exists(partial):
+            os.remove(partial)
     return df
 
 

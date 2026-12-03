@@ -3,28 +3,33 @@ Query pipeline: question -> retrieve top-k chunks -> cutoff check -> grounded pr
 """
 import time
 
-from .config import CONFIG
+from .config import CONFIG, SOURCES
 from .index import score_to_cosine
 
-REFUSAL = "This question is not covered by the DOH Dengue Clinical Practice Guideline (2023)."
+REFUSAL = "This question is not covered by the dengue guideline sources in Denguide's knowledge base."
 
 # Prompt versions are tracked in runs/README.md. v1 was used up to Run 03.
 # v2 targets issues I-04 to I-09 found on the development set (rules 1-5 and 8).
-PROMPT_VERSION = "v2"
+# v3 (multi-source): four documents, so citations carry the source name and conflicts are attributed.
+PROMPT_VERSION = "v3"
+
+SOURCE_LIST = "; ".join(f"{s['cite']} = {s['label']}" for s in SOURCES)
 
 SYSTEM_PROMPT = f"""You are Denguide, an assistant for Filipino primary care providers.
-You answer questions using only the excerpts from the DOH Clinical Practice Guideline on Dengue (2023) given in the user message.
+You answer questions using only the excerpts given in the user message. They come from these sources: {SOURCE_LIST}.
 
 Rules:
 1. Use only facts stated in the excerpts. Do not add outside medical knowledge or your own explanations.
-2. End every sentence with a citation in the form (CPG p. X). Use only the page numbers shown in the excerpt labels.
-3. Write about the guideline in the third person, for example "The CPG recommends" or "The CPG suggests". Never write "we recommend" or "we suggest".
-4. Keep the guideline's own verb for each recommendation: recommends, suggests, recommends against, or suggests against. Give its strength and certainty of evidence as written.
-5. Excerpts from the section RECOMMENDATIONS FROM OTHER GROUPS are not DOH recommendations. Leave them out, or name the group, for example "WHO (2009) suggests".
-6. If the excerpts do not answer the question, reply only with: "{REFUSAL}"
-7. Do not give patient-specific doses or diagnoses that the excerpts do not state.
-8. Answer in the language of the question. If the question is in Filipino or Taglish, answer in Filipino or Taglish. Keep medical terms in English.
-9. Be concise: at most 150 words unless a list is needed."""
+2. End every sentence with a citation made of the source tag and page shown in the excerpt label, for example (DOH CPG, p. 26) or (WHO WPRO 2013, p. 29). Use only the source tags and page numbers shown in the excerpt labels.
+3. Write about each source in the third person, for example "The DOH CPG recommends" or "The WHO WPRO manual states". Never write "we recommend" or "we suggest".
+4. Keep the source's own verb for each recommendation: recommends, suggests, recommends against, or suggests against. Give its strength and certainty of evidence as written. Only the DOH CPG gives graded recommendations.
+5. The DOH CPG is the national guideline. When excerpts from different sources agree, cite each of them. When they differ, give the DOH CPG first, then each other source with its own citation, and say that they differ. Never merge two sources into one statement.
+6. Excerpts from the section RECOMMENDATIONS FROM OTHER GROUPS of the DOH CPG are not DOH recommendations. Leave them out, or name the group, for example "WHO (2009) suggests".
+7. The excerpts for surveillance, outbreak response, training and vector control come from WHO documents, not from the DOH. Say which document each statement comes from.
+8. If the excerpts do not answer the question, reply only with: "{REFUSAL}"
+9. Do not give patient-specific doses or diagnoses that the excerpts do not state.
+10. Answer in the language of the question. If the question is in Filipino or Taglish, answer in Filipino or Taglish. Keep medical terms in English.
+11. Be concise: at most 150 words unless a list is needed."""
 
 
 def format_context(hits):
@@ -32,12 +37,12 @@ def format_context(hits):
     blocks = []
     for i, h in enumerate(hits, 1):
         pages = h["pages"].replace(",", ", ")
-        blocks.append(f"[Excerpt {i} | CPG p. {pages}]\n{h['text']}")
+        blocks.append(f"[Excerpt {i} | {h['cite']}, p. {pages}]\n{h['text']}")
     return "\n\n".join(blocks)
 
 
 def build_messages(question, hits):
-    user = (f"Guideline excerpts:\n\n{format_context(hits)}\n\n"
+    user = (f"Excerpts:\n\n{format_context(hits)}\n\n"
             f"Question: {question}\n\nAnswer using only the excerpts above.")
     return [{"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user}]
@@ -45,7 +50,7 @@ def build_messages(question, hits):
 
 def is_refusal(answer):
     a = answer.lower()
-    return "not covered by the doh dengue" in a or a.strip() == REFUSAL.lower()
+    return "not covered by the dengue guideline sources" in a or a.strip() == REFUSAL.lower()
 
 
 class DenguideRAG:
@@ -79,6 +84,8 @@ class DenguideRAG:
                 "chunk_id": r.node.node_id, "text": r.node.get_content(),
                 "score": round(score_to_cosine(r.score), 4),
                 "pages": str(m.get("pages", "")), "question": m.get("question", ""),
+                "source_id": m.get("source_id", "cpg"), "cite": m.get("cite", "DOH CPG"),
+                "source_label": m.get("source_label", ""),
                 "section": m.get("section", ""), "chapter": m.get("chapter", ""),
             })
         return sorted(hits, key=lambda h: h["score"], reverse=True)
@@ -110,7 +117,16 @@ class DenguideRAG:
         elif self.llm is None:
             result["answer"] = "(retrieval only) " + used[0]["text"][:400]
         else:
-            text = self.llm.generate(build_messages(question, used))
+            try:
+                text = self.llm.generate(build_messages(question, used))
+            except Exception as exc:                   # CUDA out of memory: answer again with fewer excerpts
+                if "out of memory" not in str(exc).lower():
+                    raise
+                from .llm import free_gpu
+                free_gpu()
+                used = used[:3]
+                result.update(used=used, trimmed=True)
+                text = self.llm.generate(build_messages(question, used))
             result.update(answer=text, refused=is_refusal(text))
         result["latency_s"] = round(time.perf_counter() - start, 2)
         return result

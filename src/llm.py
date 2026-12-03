@@ -79,13 +79,28 @@ class LocalLLM:
 
     # ------------------------------------------------------------ generation
     @torch.inference_mode()
-    def generate(self, messages):
-        """Return the full answer as one string."""
+    def _generate_once(self, messages):
         inputs = self._inputs(messages)
         output = self.model.generate(**self._gen_kwargs(inputs))
         new_tokens = output[0][inputs["input_ids"].shape[1]:]
         text = self.tokenizer.decode(new_tokens, skip_special_tokens=True)
+        del inputs, output, new_tokens
         return THINK_BLOCK.sub("", text).strip()
+
+    def generate(self, messages):
+        """Return the full answer as one string.
+
+        Gemma in float32 on a 15 GB T4 can run out of memory on a long prompt (six excerpts).
+        Free the cache after every answer and retry once after a CUDA out-of-memory error.
+        """
+        try:
+            try:
+                return self._generate_once(messages)
+            except torch.cuda.OutOfMemoryError:
+                free_gpu()
+                return self._generate_once(messages)
+        finally:
+            free_gpu()
 
     def stream(self, messages):
         """Yield the answer piece by piece (used by the Streamlit app)."""
