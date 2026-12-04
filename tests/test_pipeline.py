@@ -146,7 +146,7 @@ def test_prompt_v31_and_rubric_metrics():
     import pandas as pd
     from src import rag, evaluate as ev, metrics_rubric as mr
 
-    assert rag.PROMPT_VERSION == "v3.1"
+    assert rag.PROMPT_VERSION == "v3.2"
     assert "strictly in English" in rag.SYSTEM_PROMPT
 
     # Check F1@K in retrieval_metrics
@@ -213,7 +213,7 @@ def test_reranker_reorders_and_gates():
 
     r = DenguideRAG(FakeIndex(), top_k=2, reranker=FakeReranker(), candidate_k=3)
     hits = r.retrieve("test question")
-    assert len(hits) == 2
+    assert len(hits) == 1  # Adaptive K drops 0.20 < 0.35
     assert hits[0]["chunk_id"] == "c2"
     assert hits[0]["score"] == 0.91
-    assert len(r.relevant(hits)) == 2
+    assert len(r.relevant(hits)) == 1

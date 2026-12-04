@@ -58,8 +58,10 @@ CONFIG = {
     "reranker_model": "BAAI/bge-reranker-v2-m3",
     "reranker_max_length": 512,
     "candidate_k": 10,          # Stage 1 BGE-M3 candidates before reranking
-    "top_k": 2,                 # Stage 2 final chunks passed to LLM
-    "reranker_cutoff": 0.5917,  # Dev-tuned cross-encoder gate (frozen for unseen)
+    "top_k": 3,                 # Stage 2 max chunks (Adaptive K in [1, 3])
+    "reranker_cutoff": 0.35,    # Dev-validated cross-encoder gate (Dev max OOS=0.2787)
+    "adaptive_k": True,         # Keep Rank 2..top_k only if score >= secondary_reranker_cutoff
+    "secondary_reranker_cutoff": 0.35,
     "sim_cutoff": 0.61,         # Dense-only cosine fallback cutoff when use_reranker=False
 
     # Generators (Hugging Face IDs)

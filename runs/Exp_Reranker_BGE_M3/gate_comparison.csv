@@ -1,0 +1,5 @@
+split,method,gate_acc,in_scope_passed,oos_refused
+dev_40,Dense cosine >= 0.61,0.925,29/29,8/11
+dev_40,Reranker >= 0.5917 (Dev-tuned),0.95,27/29,11/11
+unseen_50,Dense cosine >= 0.61,0.88,37/43,7/7
+unseen_50,Reranker >= 0.5917 (Dev-tuned),0.92,39/43,7/7

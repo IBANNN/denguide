@@ -1,6 +1,8 @@
 """
-Query pipeline: question -> retrieve candidates -> optional cross-encoder rerank -> cutoff gate -> grounded prompt -> LLM answer.
+Query pipeline: question -> bilingual retrieval normalization -> retrieve candidates ->
+optional cross-encoder rerank (Adaptive K in [1, 3]) -> cutoff gate -> grounded prompt -> LLM answer.
 """
+import re
 import time
 
 from .config import CONFIG
@@ -9,22 +11,76 @@ from .index import score_to_cosine
 REFUSAL = "This question is not covered by the DOH Dengue Clinical Practice Guideline (2023)."
 
 # Prompt versions: v1 (Run 01-03), v2 (Run 04-06), v3 (Run 07-08),
-# v3.1 (Run 09+): locks English queries strictly to English (fixes Gemma Filipino over-triggering).
-PROMPT_VERSION = "v3.1"
+# v3.1 (Run 09-10): locks English queries strictly to English.
+# v3.2 (Run 11): concise 1-3 sentences (<= 80 words) leading with CPG recommendation & certainty/strength.
+PROMPT_VERSION = "v3.2"
 
 SYSTEM_PROMPT = f"""You are Denguide, an assistant for Filipino primary care providers.
 You answer questions using only the excerpts from the DOH Clinical Practice Guideline on Dengue (2023) given in the user message.
 
 Rules:
 1. Use only facts stated in the excerpts. Do not add outside medical knowledge or your own explanations.
-2. End every sentence with a citation in the form (CPG p. X), using ONLY the page numbers printed in the "[Excerpt N | CPG p. ...]" headers—never cite study counts or table numbers (e.g., n = 93) as pages.
+2. End every sentence with a citation in the form (CPG p. X), using ONLY the page numbers printed in the "[Excerpt N | ...]" headers—never cite study counts or table numbers (e.g., n = 93) as pages.
 3. Write about the guideline in the third person, for example "The CPG recommends" or "The CPG suggests". Never write "we recommend" or "we suggest".
 4. Keep the guideline's own verb (recommends, suggests, recommends against, or suggests against). Whenever the excerpts state the strength of recommendation and certainty of evidence (e.g., Strong recommendation, Low certainty of evidence), you MUST include both.
 5. Excerpts from the section RECOMMENDATIONS FROM OTHER GROUPS are not DOH recommendations. Leave them out, or name the group, for example "WHO (2009) suggests".
 6. If the excerpts do not directly answer the question—or if the question asks about a specific drug, herb, test, or intervention that is not named in the excerpts—reply ONLY with: "{REFUSAL}" Do not substitute a different intervention from the excerpts.
 7. Do not give patient-specific doses or diagnoses that the excerpts do not state.
 8. Match the exact language of the question. If the question is written in English, you MUST write your entire response strictly in English. Only reply in natural Filipino or Taglish if the question itself contains Filipino or Tagalog words, keeping clinical/medical terms and citations "(CPG p. X)" in English.
-9. Be concise: at most 150 words unless a list is needed."""
+9. Be concise and direct: answer in 1 to 3 sentences (at most 80 words) unless a clinical list is strictly needed. Lead directly with the CPG recommendation direction and its strength and certainty of evidence."""
+
+# General Filipino/Taglish -> English clinical glossary for retrieval-only query normalization
+# (Original Tagalog/Taglish question is still sent to the LLM so responses stay in Taglish.)
+FILIPINO_CLINICAL_GLOSSARY = {
+    "buntis": "pregnant pregnancy",
+    "pagbubuntis": "pregnancy",
+    "lagnat": "fever",
+    "nilalagnat": "fever",
+    "araw": "days",
+    "pitong": "7 seven",
+    "tatlong": "3 three",
+    "limang": "5 five",
+    "i-admit": "hospital admission in-hospital management",
+    "ma-admit": "hospital admission in-hospital management",
+    "ospital": "hospital admission",
+    "kailangan": "recommended indicated",
+    "dapat": "should recommended",
+    "pwede": "can recommended",
+    "puwede": "can recommended",
+    "gamitin": "use",
+    "inumin": "oral take",
+    "pasyente": "patient",
+    "bata": "child pediatric",
+    "matanda": "adult",
+    "dugo": "blood",
+    "pagdurugo": "bleeding hemorrhage",
+    "sakit ng tiyan": "abdominal pain",
+    "pagsusuka": "vomiting",
+    "tubig": "oral fluids hydration",
+    "gamot": "medication treatment",
+    "dahon ng papaya": "Carica papaya leaf extract",
+    "papaya": "Carica papaya leaf",
+    "lamok": "mosquito repellent",
+    "pagsusuri": "diagnostic test",
+    "tumaas": "increase",
+    "bumaba": "decrease",
+    "paano": "how",
+    "kailan": "when",
+    "anong": "what",
+    "ano": "what",
+}
+
+
+def normalize_retrieval_query(question):
+    """Append English clinical glosses when Filipino/Taglish words appear (retrieval only)."""
+    low = question.lower()
+    glosses = []
+    for fil, eng in FILIPINO_CLINICAL_GLOSSARY.items():
+        if re.search(rf"\b{re.escape(fil)}\b", low):
+            glosses.append(eng)
+    if not glosses:
+        return question
+    return f"{question} ({'; '.join(dict.fromkeys(glosses))})"
 
 
 def get_reranker(device=None):
@@ -38,12 +94,13 @@ def get_reranker(device=None):
 
 
 def format_context(hits):
-    """Number each excerpt and label it with its page and section."""
+    """Number each excerpt and label it with its source document and page."""
     blocks = []
     for i, h in enumerate(hits, 1):
         pages = h["pages"].replace(",", ", ")
         src = h.get("source_doc", "DOH CPG 2023")
-        blocks.append(f"[Excerpt {i} | {src}, p. {pages}]\n{h['text']}")
+        tag = "CPG" if src == "DOH CPG 2023" else src
+        blocks.append(f"[Excerpt {i} | {tag} p. {pages}]\n{h['text']}")
     return "\n\n".join(blocks)
 
 
@@ -60,14 +117,19 @@ def is_refusal(answer):
 
 
 class DenguideRAG:
-    """Retriever + optional cross-encoder reranker + optional LLM."""
+    """Retriever + optional cross-encoder reranker (with Adaptive K) + optional LLM."""
 
-    def __init__(self, index, llm=None, top_k=None, cutoff=None, reranker=None, candidate_k=None):
+    def __init__(self, index, llm=None, top_k=None, cutoff=None, reranker=None,
+                 candidate_k=None, adaptive_k=None, secondary_cutoff=None):
         self.top_k = top_k or CONFIG["top_k"]
         self.reranker = reranker
         self.candidate_k = (candidate_k or CONFIG.get("candidate_k", 10)) if reranker is not None else self.top_k
-        default_cutoff = CONFIG.get("reranker_cutoff", 0.5917) if reranker is not None else CONFIG["sim_cutoff"]
+        default_cutoff = CONFIG.get("reranker_cutoff", 0.35) if reranker is not None else CONFIG["sim_cutoff"]
         self.cutoff = default_cutoff if cutoff is None else cutoff
+        self.adaptive_k = CONFIG.get("adaptive_k", True) if adaptive_k is None else adaptive_k
+        self.secondary_cutoff = (
+            CONFIG.get("secondary_reranker_cutoff", 0.35) if secondary_cutoff is None else secondary_cutoff
+        )
         self.retriever = index.as_retriever(similarity_top_k=self.candidate_k)
         self.llm = llm
 
@@ -85,29 +147,33 @@ class DenguideRAG:
 
     # ------------------------------------------------------------ retrieval
     def retrieve(self, question):
-        """Top-k chunks, best first. Uses cross-encoder score when reranker is set, else dense cosine."""
+        """Top-k chunks, best first. Uses bilingual normalization + optional cross-encoder + Adaptive K."""
+        ret_query = normalize_retrieval_query(question)
         hits = []
-        for r in self.retriever.retrieve(question):
+        for r in self.retriever.retrieve(ret_query):
             m = r.node.metadata
             dense_score = round(score_to_cosine(r.score), 4)
             hits.append({
-                "chunk_id": r.node.node_id, "source_doc": m.get("source_doc", "DOH CPG 2023"), "text": r.node.get_content(),
+                "chunk_id": r.node.node_id,
+                "source_doc": m.get("source_doc", "DOH CPG 2023"),
+                "text": r.node.get_content(),
                 "score": dense_score, "dense_score": dense_score,
                 "pages": str(m.get("pages", "")), "question": m.get("question", ""),
                 "section": m.get("section", ""), "chapter": m.get("chapter", ""),
             })
         if self.reranker is not None and hits:
-            ce_scores = self.reranker.predict([(question, h["text"]) for h in hits])
+            ce_scores = self.reranker.predict([(ret_query, h["text"]) for h in hits])
             for h, s in zip(hits, ce_scores):
                 h["score"] = round(float(s), 4)
         hits.sort(key=lambda h: h["score"], reverse=True)
-        return hits[:self.top_k]
+        top_hits = hits[:self.top_k]
+        if self.reranker is not None and self.adaptive_k and len(top_hits) > 1:
+            kept = [top_hits[0]] + [h for h in top_hits[1:] if h["score"] >= self.secondary_cutoff]
+            return kept
+        return top_hits
 
     def relevant(self, hits):
-        """
-        The cutoff is a gate on the best hit, the same score tune_cutoff() uses.
-        If the best hit passes, the LLM gets all top-k hits; a lower-ranked chunk can hold the answer.
-        """
+        """Gate on the best hit; if it passes, the LLM receives all kept top hits."""
         if hits and hits[0]["score"] >= self.cutoff:
             return hits
         return []
@@ -129,7 +195,7 @@ class DenguideRAG:
         hits = self.retrieve(question)
         used = self.relevant(hits)
         result.update(retrieved=hits, used=used)
-        if not used:                                   # nothing similar enough: refuse, no LLM call
+        if not used:
             result.update(answer=REFUSAL, refused=True)
         elif self.llm is None:
             result["answer"] = "(retrieval only) " + used[0]["text"][:400]
