@@ -121,7 +121,7 @@ def compute_rouge_df(df, strip_cites=True):
 
 
 # ---------------------------------------------------------------- Cat 03: Semantic (BERTScore + Cosine)
-def compute_semantic_df(df, embed_model=None, bert_model="xlm-roberta-base", strip_cites=True, device=None):
+def compute_semantic_df(df, embed_model=None, bert_model="xlm-roberta-base", sim_model="intfloat/multilingual-e5-base", strip_cites=True, device=None):
     """Compute per-query BERTScore (P/R/F1) and BGE-M3 Cosine similarity."""
     from bert_score import score as bert_score_fn
 
@@ -134,7 +134,15 @@ def compute_semantic_df(df, embed_model=None, bert_model="xlm-roberta-base", str
     out["bertscore_r"] = [round(float(x), 4) for x in R]
     out["bertscore_f1"] = [round(float(x), 4) for x in F1]
 
-    if embed_model is not None:
+    if sim_model is not None and embed_model is None:
+        from sentence_transformers import SentenceTransformer
+        st = SentenceTransformer(sim_model, device=device)
+        prefix = "passage: " if "e5" in sim_model.lower() else ""
+        cand_vecs = st.encode([prefix + c for c in cands], normalize_embeddings=True, show_progress_bar=False)
+        ref_vecs = st.encode([prefix + r for r in refs], normalize_embeddings=True, show_progress_bar=False)
+        cos = np.sum(cand_vecs * ref_vecs, axis=1)
+        out["cosine_sim"] = [round(float(x), 4) for x in cos]
+    elif embed_model is not None:
         cand_vecs = np.asarray(embed_model.get_text_embedding_batch(cands), dtype=np.float32)
         ref_vecs = np.asarray(embed_model.get_text_embedding_batch(refs), dtype=np.float32)
         cand_vecs /= np.linalg.norm(cand_vecs, axis=1, keepdims=True) + 1e-12
