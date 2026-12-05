@@ -146,7 +146,7 @@ def stage_retrieval(device):
         rag = DenguideRAG(index=index, llm=None, reranker=reranker)
 
         qs = ev.load_questions(find_unseen_csv())
-        qs = attach_relevant_chunk_ids(qs, chunks)
+        qs = attach_relevant_chunk_ids(qs, CHUNKS_2DOCS)
 
         cached, ret_rows = [], []
         src_counts = {}
