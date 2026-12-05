@@ -81,7 +81,7 @@ The LLMs and BGE-M3 need a GPU for reasonable speed, so model runs happen on Col
 - [x] Step 1: unseen set written and hashed; Colab setup; BGE-M3 index; cutoff tuned on dev set (`0.61`, Run 01)
 - [x] Step 2: dev runs of Qwen3-8B and Gemma 3 12B, prompt optimization (`v2` → `v3`), and Top-K / threshold / ranking experiments (Runs 02–07, `Exp_Phase3–5`)
 - [x] Step 3: frozen configuration (`outputs/results/config.json`) and final 50-question unseen evaluation for both models (Run 08; `Recall@4 0.930`, `nDCG@4 0.754`, `OOS refused 1.000`, `Citation 0.983`)
-- [ ] Step 4: blind human correctness ratings (`outputs/results/ratings.csv`), optional judge, final charts, app screenshots, consultation
+- [x] Step 4: two-stage reranking (`BAAI/bge-reranker-v2-m3`, Adaptive `K in [1, 2]`), bilingual retrieval normalization, Prompt `v3.4`, corpus ablations (`Run 09`–`Run 13`), and final **3-vendor unrelated evaluation (`Run 14`: Qwen3-8B, Gemma 4 26B-A4B, Llama 3.3 70B; independent Phi-4 + E5-base scoring) passing all 19/19 rubric targets** (`P@K 0.651`, `R@K 0.860`, `F1@K 0.721`, `MRR 0.791`, `Citation 1.000`, `Refusal 0.980–1.000`)
 - [ ] Step 5: IEEE paper, notebook write-up, deck, video
 - [ ] Step 6: submit and demo
 

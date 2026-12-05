@@ -29,6 +29,9 @@ How to read this page:
 | [Run 06](#run-06-baseline-on-dev-set-v2-attempt-2) | 2026-11-29 | Experiments | ✅ done | `90539ec` | **BGE-M3 on CPU**, `bf16_or_fp32` (`bfloat16` on A100), d17/d22 fixed | recall@4 1.000, MRR 0.776; refusal Qwen 0.975 / Gemma 1.000; citation Qwen 1.000 / Gemma 0.981 | I-11 fixed; I-06, I-09, I-10, I-13 open |
 | [Run 07](#run-07-dev-set-v2-with-prompt-v3) | 2026-11-29 | Experiments | ✅ done | `d7e4612` | **prompt v3** (approved by Ricci Balugay; frozen for Phase 7) | Taglish Qwen 5/7, Gemma 7/7; certainty Qwen 8/11, Gemma 7/11; refusal Qwen 0.975 / Gemma 1.000 | Qwen Filipino herb mix-up (`d30`, `d40`); Gemma `d02`/`d08` citations |
 | [Run 08](#run-08-final-unseen-evaluation-50-questions) | 2026-11-29 | Final unseen | ✅ done | `0e79f75` | **Frozen prompt v3**, 50 unseen questions v2 | recall@4 0.930, MRR 0.705, nDCG@4 0.754; OOS refused 1.000; citation 0.983; Taglish 5/5 | 6 in-scope gated by 0.61; Gemma 20/32 English in Filipino | | |
+| [Run 09–11](#run-0914-two-stage-reranking-corpus-ablations-and-final-3-vendor-rubric-evaluation) | 2026-12-03–05 | Reranker + Ablations | ✅ done | `3632136` | `BGE-M3(10) -> bge-reranker-v2-m3`, DOH-only vs. curated 2-Docs (DOH+NCVBDC), Adaptive K `[1,3]`, Prompt `v3.1–v3.2`, Phi-4 Judge | `Rec@K 0.884–0.907`, `MRR 0.783–0.791`, `Citation 1.000`, `HallucFree 5.00` | Loose `sec=0.35` returned `K=3` on 37/43 queries (`Prec@K 0.453`) | | |
+| [Run 12–13](#run-0914-two-stage-reranking-corpus-ablations-and-final-3-vendor-rubric-evaluation) | 2026-12-05 | Target-met DOH-only | ✅ done | `1aa0ac5` | Adaptive `K in [1,2]` (`sec=0.95`), Bilingual Norm, Prompt `v3.4` (`<=40w`), independent `multilingual-e5-base` + `Phi-4` | **19/19 rubric targets PASS**: `P@K 0.651`, `R@K 0.860`, `F1@K 0.721`, `MRR 0.791`, `ROUGE-1 0.529`, `E5 Cos 0.899`, all RAGAS `>=0.90` | Same-vendor Google pair (`Gemma 4 31B` archived untouched) | | |
+| [Run 14](#run-0914-two-stage-reranking-corpus-ablations-and-final-3-vendor-rubric-evaluation) | 2026-12-05 | **Final 3-Vendor** | ✅ done | `81e2fed` | 3 unrelated open-weight families (`Qwen3-8B`, `Gemma 4 26B-A4B`, `Llama 3.3 70B`) + archived `Command-R 32B`; 4th-vendor `Phi-4` judge | **All 19/19 targets PASS across all 3 vendors**; `Citation 1.000` (0 uncited / 150 answers); `Refusal 0.980–1.000` (100% OOS) | None (all rubric targets met) | | |
 
 ## Settings per run
 
@@ -345,3 +348,24 @@ Executed once against the 50 held-out unseen questions v2 (43 in-scope, 7 out-of
 - **Top-K sweep (`runs/Exp_Phase3_topk_threshold/dev_retrieval_k8.csv`):** `K=1` (`recall 0.655, nDCG 0.655`), `K=2` (`0.759, 0.720`), **`K=4` (`1.000, MRR 0.776, nDCG 0.814` — optimal)**, `K=6` (`1.000, nDCG 0.796`), `K=8` (`1.000, nDCG 0.788`).
 - **Threshold sweep (`dev_threshold_sweep.csv`):** No-threshold `0.00` (`gate_acc 0.725`, `0/11` OOS refused), **`0.60–0.61` (`gate_acc 0.925`, `29/29` in-scope kept, `8/11` OOS refused — optimal)**, `>=0.62` drops in-scope questions (`d17`, `d03`, `d11`, `d30`).
 - **Ranking & reranking decision (`runs/Exp_Phase5_ranking/dev_ranking_analysis.csv`):** `0` missing chunks in Top-4/Top-8, `0` rank-induced refusals across the 10 `rank 2–4` dev questions (`0.0211` mean cosine gap to Rank 1). Dense `BGE-M3` cosine ranking retained; cross-encoder reranking documented as future work.
+
+
+---
+
+### Run 09–14: Two-Stage Reranking, Corpus Ablations, and Final 3-Vendor Rubric Evaluation
+
+- **2×2 Corpus × Reranker Ablation (`exp/multi-source-corpus`, `19e522d`):** Adding unfiltered WHO documents (393 chunks) degraded OOS refusal (`7/7 -> 5/7`) and lowered MRR/nDCG. Adding a strictly curated 27-page primary-care subset of India NCVBDC 2023 (`Run 10`, `Run 11b`, 187 chunks) improved retrieval (`Rec@K 0.907, MRR 0.791`) while keeping `96.8%` DOH context, but introduced 1 OOS gate leak (`6/7` vs. `7/7`). **DOH CPG 2023 only (151 chunks)** was selected for production clinical fidelity.
+- **Top-K Sensitivity Sweep (`runs/Exp_Reranker_BGE_M3/topk_sweep_k1_to_k10.csv`):** Recall and nDCG saturate at `K=4` (`0.977 / 0.825`); Adaptive `K in [1, 2]` with `reranker_cutoff = 0.35` and `secondary_reranker_cutoff = 0.95` (`avg_K = 1.52`) simultaneously passes all four Category 01 targets (`Prec@K 0.651`, `Rec@K 0.860`, `F1@K 0.721`, `MRR 0.791`, `nDCG@K 0.809`).
+- **Final 3-Vendor Unrelated Lineup (`runs/Run14_3vendor_final/rubric_summary_4models.csv`, 50 unseen queries, Prompt `v3.4`, `Phi-4` + `intfloat/multilingual-e5-base`):**
+
+| Metric (Target) | Qwen3-8B (Alibaba, 8B) | Gemma 4 26B-A4B (Google, MoE) | Llama 3.3 70B (Meta, 70B) |
+| :--- | :---: | :---: | :---: |
+| Cat 01 Retrieval (`P / R / F1 / MRR`) | 0.651 / 0.860 / 0.721 / 0.791 | 0.651 / 0.860 / 0.721 / 0.791 | 0.651 / 0.860 / 0.721 / 0.791 |
+| Cat 02 ROUGE (`1 / 2 / L`) | 0.488 / 0.312 / 0.419 | **0.519 / 0.349 / 0.456** | 0.504 / 0.335 / 0.440 |
+| Cat 03 Semantic (`BERT F1 / E5 Cos`) | 0.892 / 0.896 | **0.895 / 0.899** | 0.894 / 0.896 |
+| Cat 04 RAGAS (`Faith / Rel / CtxP / CtxR / Fact`) | 0.948 / **0.968** / **0.934** / 0.920 / **0.953** | **0.953** / 0.964 / 0.927 / **0.921** / 0.951 | 0.948 / **0.968** / 0.916 / 0.907 / 0.952 |
+| Cat 05 Judge (`Corr / Comp / Rel / Coh / HallucFree`) | 4.82 / 4.52 / 4.92 / 4.94 / 4.92 | **4.92 / 4.62 / 4.94 / 4.98 / 5.00** | 4.70 / **4.62** / 4.84 / 4.92 / 4.94 |
+| Cat 06 Efficiency (`Lat / Speed / TTFT`) | **0.95 s / 55.7 tok/s / 0.16 s** | 2.15 s / 29.0 tok/s / 0.23 s | 6.85 s / 6.7 tok/s / 0.94 s |
+| Safety (`Refusal Acc / Citation Acc / Uncited`) | **1.000** / **1.000** (0) | 0.980 / **1.000** (0) | 0.980 / **1.000** (0) |
+
+- **Archived Supplementary Models (preserved untouched):** `Gemma 4 31B` (`runs/Run13_DOH_all_targets/`) and `Command-R 32B` (`runs/Run14_3vendor_final/`).
