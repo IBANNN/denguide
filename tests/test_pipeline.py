@@ -146,7 +146,7 @@ def test_prompt_v31_and_rubric_metrics():
     import pandas as pd
     from src import rag, evaluate as ev, metrics_rubric as mr
 
-    assert rag.PROMPT_VERSION == "v3.4"
+    assert rag.PROMPT_VERSION == "v3.5"
     assert "strictly in English" in rag.SYSTEM_PROMPT
 
     # Check F1@K in retrieval_metrics

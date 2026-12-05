@@ -32,6 +32,38 @@ LOGS_DIR = WORK_DIR / "logs"
 CONFIG_PATH = RESULTS_DIR / "config.json"
 OVERRIDE_PATH = WORK_DIR / "settings_override.json"
 
+
+# ---------------------------------------------------------------- source register
+SOURCE_REGISTER = {
+    "doh_cpg_2023": {
+        "source_id": "doh_cpg_2023",
+        "source_doc": "DOH CPG 2023",
+        "citation_tag": "CPG",
+        "title": "Philippine Clinical Practice Guideline on Dengue (May 2023)",
+        "issuer": "Department of Health (DOH), Republic of the Philippines",
+        "jurisdiction": "Philippines",
+        "version": "May 2023",
+        "source_role": "primary",
+    },
+    "india_ncvbdc_2023": {
+        "source_id": "india_ncvbdc_2023",
+        "source_doc": "India NCVBDC 2023",
+        "citation_tag": "India NCVBDC 2023",
+        "title": "National Guidelines for Clinical Management of Dengue Fever (2023)",
+        "issuer": "National Center for Vector Borne Diseases Control (NCVBDC), India",
+        "jurisdiction": "India (Supporting Reference)",
+        "version": "2023",
+        "source_role": "supporting",
+    },
+}
+
+SOURCE_BY_DOC = {v["source_doc"]: v for v in SOURCE_REGISTER.values()}
+
+
+def resolve_source_meta(source_doc="DOH CPG 2023"):
+    """Return canonical source provenance metadata from SOURCE_REGISTER."""
+    return dict(SOURCE_BY_DOC.get(source_doc, SOURCE_REGISTER["doh_cpg_2023"]))
+
 # ---------------------------------------------------------------- settings
 CONFIG = {
     # Knowledge base
@@ -52,6 +84,9 @@ CONFIG = {
     "embed_model": "BAAI/bge-m3",
     "embed_max_length": 1024,
     "collection": "denguide",
+    "collection_2docs": "denguide_2docs_v1",
+    "chunks_2docs_path": str(REPO_DIR / "runs" / "Exp_2Docs_DOH_NCVBDC" / "chunks_2docs.jsonl"),
+    "source_policy": "supporting_labeled",  # "supporting_labeled" or "primary_required"
 
     # Retrieval & two-stage cross-encoder reranking (DOH CPG 2023 only)
     "use_reranker": True,

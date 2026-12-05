@@ -11,9 +11,12 @@ from llama_index.core import StorageContext, VectorStoreIndex
 from llama_index.core.schema import TextNode
 from llama_index.vector_stores.chroma import ChromaVectorStore
 
-from .config import CONFIG, CHROMA_DIR
+import json
+from pathlib import Path
+from .config import CONFIG, CHROMA_DIR, resolve_source_meta
 
-META_KEYS = ["source_doc", "pages", "page_start", "page_end", "chapter", "question",
+META_KEYS = ["source_id", "source_doc", "source_role", "jurisdiction", "issuer", "version",
+             "pages", "page_start", "page_end", "chapter", "question",
              "question_title", "section", "n_words"]
 
 
@@ -44,9 +47,9 @@ def move_embed_model(embed_model, device):
     return str(next(model.parameters()).device)
 
 
-def _collection(rebuild=False):
+def _collection(rebuild=False, collection_name=None):
     client = chromadb.PersistentClient(path=str(CHROMA_DIR))
-    name = CONFIG["collection"]
+    name = collection_name or CONFIG["collection"]
     if rebuild and name in [c.name for c in client.list_collections()]:
         client.delete_collection(name)
     return client.get_or_create_collection(name, configuration={"hnsw": {"space": "cosine"}})
@@ -56,7 +59,9 @@ def chunks_to_nodes(chunks):
     """Wrap each chunk dict in a LlamaIndex TextNode. Metadata is stored but not embedded."""
     nodes = []
     for c in chunks:
-        node = TextNode(id_=c["chunk_id"], text=c["text"], metadata={k: c.get(k, "DOH CPG 2023" if k == "source_doc" else "") for k in META_KEYS})
+        smeta = resolve_source_meta(c.get("source_doc", "DOH CPG 2023"))
+        meta = {k: c.get(k, smeta.get(k, "")) for k in META_KEYS}
+        node = TextNode(id_=str(c["chunk_id"]), text=c["text"], metadata=meta)
         # The section header is already inside the text, so metadata is kept out of
         # the embedding and out of the LLM prompt (we format the prompt ourselves).
         node.excluded_embed_metadata_keys = META_KEYS
@@ -65,20 +70,23 @@ def chunks_to_nodes(chunks):
     return nodes
 
 
-def build_index(chunks, embed_model, rebuild=True):
+def build_index(chunks, embed_model, rebuild=True, collection_name=None):
     """Embed all chunks and store them in Chroma. Returns (index, collection)."""
-    collection = _collection(rebuild=rebuild)
+    collection = _collection(rebuild=rebuild, collection_name=collection_name)
     storage = StorageContext.from_defaults(vector_store=ChromaVectorStore(chroma_collection=collection))
     index = VectorStoreIndex(chunks_to_nodes(chunks), storage_context=storage,
                              embed_model=embed_model, show_progress=True)
     return index, collection
 
 
-def load_index(embed_model):
-    """Re-open the saved Chroma collection without re-embedding."""
-    collection = _collection(rebuild=False)
-    if collection.count() == 0:
-        raise RuntimeError("The Chroma collection is empty. Run the indexing step first.")
+def load_index(embed_model, collection_name=None, expected_count=None):
+    """Re-open the saved Chroma collection without re-embedding, with optional count validation."""
+    collection = _collection(rebuild=False, collection_name=collection_name)
+    cnt = collection.count()
+    if cnt == 0:
+        raise RuntimeError(f"Chroma collection '{collection.name}' is empty. Run the indexing step first.")
+    if expected_count is not None and cnt != expected_count:
+        raise RuntimeError(f"Chroma collection '{collection.name}' has {cnt} chunks, expected {expected_count}.")
     store = ChromaVectorStore(chroma_collection=collection)
     return VectorStoreIndex.from_vector_store(store, embed_model=embed_model)
 
@@ -86,3 +94,15 @@ def load_index(embed_model):
 def score_to_cosine(score):
     """Convert the LlamaIndex Chroma score exp(-cosine_distance) back to cosine similarity."""
     return 1.0 + math.log(score) if score and score > 0 else -1.0
+
+
+def load_or_build_2docs_index(embed_model, rebuild=False):
+    """Load or build the persistent versioned 2-document Chroma collection (187 chunks)."""
+    chunks_path = Path(CONFIG["chunks_2docs_path"])
+    chunks = [json.loads(l) for l in chunks_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+    col_name = CONFIG["collection_2docs"]
+    col = _collection(rebuild=False, collection_name=col_name)
+    if rebuild or col.count() != len(chunks):
+        index, _ = build_index(chunks, embed_model, rebuild=True, collection_name=col_name)
+        return index
+    return load_index(embed_model, collection_name=col_name, expected_count=len(chunks))

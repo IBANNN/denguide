@@ -5,7 +5,7 @@ optional cross-encoder rerank (Adaptive K in [1, 3]) -> cutoff gate -> grounded 
 import re
 import time
 
-from .config import CONFIG
+from .config import CONFIG, resolve_source_meta
 from .index import score_to_cosine
 
 REFUSAL = "Not covered by the DOH Dengue CPG (2023)."
@@ -13,14 +13,14 @@ REFUSAL = "Not covered by the DOH Dengue CPG (2023)."
 # Prompt versions: v1 (Run 01-03), v2 (Run 04-06), v3 (Run 07-08),
 # v3.1 (Run 09-10): locks English queries strictly to English.
 # v3.2 (Run 11): concise 1-3 sentences (<= 80 words) leading with CPG recommendation & certainty/strength.
-PROMPT_VERSION = "v3.4"
+PROMPT_VERSION = "v3.5"
 
 SYSTEM_PROMPT = f"""You are Denguide, an assistant for Filipino primary care providers.
 You answer questions using only the excerpts from the DOH Clinical Practice Guideline on Dengue (2023) given in the user message.
 
 Rules:
 1. Use only facts stated in the excerpts. Do not add outside medical knowledge or your own explanations.
-2. End every sentence with a citation in the form (CPG p. X), using ONLY the page numbers printed in the "[Excerpt N | ...]" headers—never cite study counts or table numbers (e.g., n = 93) as pages.
+2. End every sentence with a source-accurate citation matching the exact "[Excerpt N | <SOURCE> p. X]" header: use (CPG p. X) ONLY for Philippine DOH CPG excerpts, and (India NCVBDC 2023, p. X) for India NCVBDC excerpts. NEVER cite an India NCVBDC excerpt as (CPG p. X), and never cite study counts or table numbers as pages.
 3. Write about the guideline in the third person, for example "The CPG recommends" or "The CPG suggests". Never write "we recommend" or "we suggest".
 4. Keep the guideline's own verb (recommends, suggests, recommends against, or suggests against). Whenever the excerpts state the strength of recommendation and certainty of evidence (e.g., Strong recommendation, Low certainty of evidence), you MUST include both.
 5. Excerpts from the section RECOMMENDATIONS FROM OTHER GROUPS are not DOH recommendations. Leave them out, or name the group, for example "WHO (2009) suggests".
@@ -110,7 +110,15 @@ def format_context(hits):
 
 
 def build_messages(question, hits):
-    user = (f"Guideline excerpts:\n\n{format_context(hits)}\n\n"
+    has_primary = any(h.get("source_role", "primary") == "primary" for h in hits)
+    note = ""
+    if hits and not has_primary:
+        note = (
+            "\n\nNOTE: None of the excerpts below are from the Philippine DOH CPG (2023). "
+            "Begin by stating 'Not covered by the Philippine DOH Dengue CPG (2023); supporting guidance from India NCVBDC (2023) states...' "
+            "and cite ONLY (India NCVBDC 2023, p. X)."
+        )
+    user = (f"Guideline excerpts:\n\n{format_context(hits)}{note}\n\n"
             f"Question: {question}\n\nAnswer using only the excerpts above.")
     return [{"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user}]
@@ -125,7 +133,8 @@ class DenguideRAG:
     """Retriever + optional cross-encoder reranker (with Adaptive K) + optional LLM."""
 
     def __init__(self, index, llm=None, top_k=None, cutoff=None, reranker=None,
-                 candidate_k=None, adaptive_k=None, secondary_cutoff=None):
+                 candidate_k=None, adaptive_k=None, secondary_cutoff=None, source_policy=None):
+        self.index = index
         self.top_k = top_k or CONFIG["top_k"]
         self.reranker = reranker
         self.candidate_k = (candidate_k or CONFIG.get("candidate_k", 10)) if reranker is not None else self.top_k
@@ -133,8 +142,9 @@ class DenguideRAG:
         self.cutoff = default_cutoff if cutoff is None else cutoff
         self.adaptive_k = CONFIG.get("adaptive_k", True) if adaptive_k is None else adaptive_k
         self.secondary_cutoff = (
-            CONFIG.get("secondary_reranker_cutoff", 0.35) if secondary_cutoff is None else secondary_cutoff
+            CONFIG.get("secondary_reranker_cutoff", 0.95) if secondary_cutoff is None else secondary_cutoff
         )
+        self.source_policy = source_policy or CONFIG.get("source_policy", "supporting_labeled")
         self.retriever = index.as_retriever(similarity_top_k=self.candidate_k)
         self.llm = llm
 
@@ -158,9 +168,13 @@ class DenguideRAG:
         for r in self.retriever.retrieve(ret_query):
             m = r.node.metadata
             dense_score = round(score_to_cosine(r.score), 4)
+            smeta = resolve_source_meta(m.get("source_doc", "DOH CPG 2023"))
             hits.append({
                 "chunk_id": r.node.node_id,
-                "source_doc": m.get("source_doc", "DOH CPG 2023"),
+                "source_id": m.get("source_id", smeta["source_id"]),
+                "source_doc": smeta["source_doc"],
+                "source_role": m.get("source_role", smeta["source_role"]),
+                "jurisdiction": m.get("jurisdiction", smeta["jurisdiction"]),
                 "text": r.node.get_content(),
                 "score": dense_score, "dense_score": dense_score,
                 "pages": str(m.get("pages", "")), "question": m.get("question", ""),
@@ -178,10 +192,13 @@ class DenguideRAG:
         return top_hits
 
     def relevant(self, hits):
-        """Gate on the best hit; if it passes, the LLM receives all kept top hits."""
-        if hits and hits[0]["score"] >= self.cutoff:
-            return hits
-        return []
+        """Gate on best hit and enforce source_policy in code before context reaches the LLM."""
+        if not hits or hits[0]["score"] < self.cutoff:
+            return []
+        if self.source_policy == "primary_required":
+            if not any(h.get("source_role", "primary") == "primary" for h in hits):
+                return []
+        return hits
 
     # ------------------------------------------------------------ full answer
     def answer(self, question):
@@ -227,3 +244,20 @@ class DenguideRAG:
             yield REFUSAL
             return
         yield from self.llm.stream(build_messages(question, used_hits))
+
+
+def build_rag(index, llm=None, use_reranker=None, reranker=None, source_policy=None):
+    """Shared factory creating a consistently configured DenguideRAG (no post-init mutation)."""
+    want_rr = CONFIG.get("use_reranker", True) if use_reranker is None else bool(use_reranker)
+    rr = (reranker if reranker is not None else get_reranker()) if want_rr else None
+    return DenguideRAG(
+        index=index,
+        llm=llm,
+        top_k=CONFIG["top_k"],
+        reranker=rr,
+        candidate_k=CONFIG["candidate_k"] if want_rr else CONFIG["top_k"],
+        cutoff=CONFIG["reranker_cutoff"] if want_rr else CONFIG["sim_cutoff"],
+        adaptive_k=CONFIG.get("adaptive_k", True) if want_rr else False,
+        secondary_cutoff=CONFIG.get("secondary_reranker_cutoff", 0.95),
+        source_policy=source_policy or CONFIG.get("source_policy", "supporting_labeled"),
+    )
