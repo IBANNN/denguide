@@ -1,5 +1,5 @@
 """
-Local LLM wrapper for the compared generators (Qwen3-8B and Gemma 4 31B-IT).
+Local LLM wrapper for the compared generators (Qwen3-8B, Gemma 4 26B-A4B, and Llama 3.3 70B).
 
 Both models are loaded from Hugging Face in 4-bit NF4 on Colab GPU.
 Only one model should be on the GPU at a time: call unload() before loading the other.

@@ -67,12 +67,18 @@ CONFIG = {
     # Generators (Hugging Face IDs)
     "llms": {
         "Qwen3-8B": "Qwen/Qwen3-8B",
-        "Gemma 4 31B": "google/gemma-4-31B-it",
-        # Swap-in MoE fallback if latency/results need faster generation:
-        # "Gemma 4 26B-A4B": "google/gemma-4-26B-A4B-it",
+        "Gemma 4 26B-A4B": "google/gemma-4-26B-A4B-it",
+        "Llama 3.3 70B": "meta-llama/Llama-3.3-70B-Instruct",
+        # Archived supplementary models (preserved in runs/Run13* and runs/Run14*):
+        # "Gemma 4 31B": "google/gemma-4-31B-it",
+        # "Command-R 32B": "CohereLabs/c4ai-command-r-08-2024",
     },
-    # Number format for 4-bit compute. "auto" = bfloat16 on Ampere+ (L4, A100), float16 on T4.
-    "compute_dtype": {"Qwen3-8B": "auto", "Gemma 4 31B": "bf16_or_fp32"},
+    # Number format for 4-bit compute. "auto" = bfloat16 on Ampere+ (L4, A100, G4), float16 on T4.
+    "compute_dtype": {
+        "Qwen3-8B": "auto",
+        "Gemma 4 26B-A4B": "bf16_or_fp32",
+        "Llama 3.3 70B": "auto",
+    },
     "max_new_tokens": 512,
     "do_sample": False,          # greedy decoding = same answer every run
 
@@ -80,7 +86,7 @@ CONFIG = {
     "max_query_chars": 500,
 
     # Independent LLM judge for RAGAS (Cat 04) & LLM-as-a-Judge (Cat 05)
-    "judge_model": "gemini-3.8-flash",  # fallback: "gemini-4-argon"
+    "judge_model": "microsoft/Phi-4",  # independent 4th-vendor judge (Cat 04-05)
 
     "seed": 42,
 }

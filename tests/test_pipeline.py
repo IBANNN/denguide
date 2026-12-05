@@ -82,7 +82,7 @@ def test_llm_pick_dtype_and_think_strip():
 
     with patch("torch.cuda.is_available", return_value=False):
         assert llm.pick_dtype("Qwen3-8B") == torch.float16
-        assert llm.pick_dtype("Gemma 4 31B") == torch.float32
+        assert llm.pick_dtype("Gemma 4 26B-A4B") == torch.float32
 
     with (
         patch("torch.cuda.is_available", return_value=True),
@@ -90,7 +90,7 @@ def test_llm_pick_dtype_and_think_strip():
         patch("torch.cuda.is_bf16_supported", return_value=True),
     ):
         assert llm.pick_dtype("Qwen3-8B") == torch.bfloat16
-        assert llm.pick_dtype("Gemma 4 31B") == torch.bfloat16
+        assert llm.pick_dtype("Gemma 4 26B-A4B") == torch.bfloat16
 
     assert llm.THINK_BLOCK.sub("", "<think>hidden</think>Answer (CPG p. 26)").strip() == "Answer (CPG p. 26)"
 
