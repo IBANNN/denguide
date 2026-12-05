@@ -285,15 +285,18 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--corpus", choices=["doh", "2docs"], required=True)
     parser.add_argument("--stage", choices=["all", "retrieval", "gen_qwen", "gen_gemma31", "gen_gemma26", "score"], default="all")
+    parser.add_argument("--out-name", default=None, help="Optional folder name under runs/ (e.g. Run12_DOH_final)")
     args = parser.parse_args()
 
-    out_dir = out_dir_for(args.corpus)
+    out_dir = (REPO_DIR / "runs" / args.out_name) if args.out_name else out_dir_for(args.corpus)
     out_dir.mkdir(parents=True, exist_ok=True)
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
     if args.stage == "all":
         for st in ["retrieval", "gen_qwen", "gen_gemma31", "gen_gemma26", "score"]:
             cmd = [sys.executable, __file__, "--corpus", args.corpus, "--stage", st]
+            if args.out_name:
+                cmd += ["--out-name", args.out_name]
             subprocess.run(cmd, check=True)
         return
     if args.stage == "retrieval":

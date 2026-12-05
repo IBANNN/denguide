@@ -337,7 +337,11 @@ def build_rubric_summary_table(model_dfs):
             "judge_correctness", "judge_completeness", "judge_relevance",
             "judge_coherence", "judge_hallucination_free",
         ]:
-            row[col] = round(float(df[col].dropna().mean()), 3) if col in df.columns and not df[col].dropna().empty else np.nan
+            if col in df.columns:
+                sub = df.loc[df["in_scope"] == 1, col].dropna() if (col in ("ragas_context_precision", "ragas_context_recall") and "in_scope" in df.columns) else df[col].dropna()
+                row[col] = round(float(sub.mean()), 3) if not sub.empty else np.nan
+            else:
+                row[col] = np.nan
         row.update(eff)
         rows.append(row)
     return pd.DataFrame(rows)

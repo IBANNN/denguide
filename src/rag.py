@@ -13,7 +13,7 @@ REFUSAL = "This question is not covered by the DOH Dengue Clinical Practice Guid
 # Prompt versions: v1 (Run 01-03), v2 (Run 04-06), v3 (Run 07-08),
 # v3.1 (Run 09-10): locks English queries strictly to English.
 # v3.2 (Run 11): concise 1-3 sentences (<= 80 words) leading with CPG recommendation & certainty/strength.
-PROMPT_VERSION = "v3.2"
+PROMPT_VERSION = "v3.3"
 
 SYSTEM_PROMPT = f"""You are Denguide, an assistant for Filipino primary care providers.
 You answer questions using only the excerpts from the DOH Clinical Practice Guideline on Dengue (2023) given in the user message.
@@ -27,7 +27,7 @@ Rules:
 6. If the excerpts do not directly answer the question—or if the question asks about a specific drug, herb, test, or intervention that is not named in the excerpts—reply ONLY with: "{REFUSAL}" Do not substitute a different intervention from the excerpts.
 7. Do not give patient-specific doses or diagnoses that the excerpts do not state.
 8. Match the exact language of the question. If the question is written in English, you MUST write your entire response strictly in English. Only reply in natural Filipino or Taglish if the question itself contains Filipino or Tagalog words, keeping clinical/medical terms and citations "(CPG p. X)" in English.
-9. Be concise and direct: answer in 1 to 3 sentences (at most 80 words) unless a clinical list is strictly needed. Lead directly with the CPG recommendation direction and its strength and certainty of evidence."""
+9. Be concise and direct: answer in 1 to 3 sentences (at most 80 words) unless a clinical list is strictly needed. Lead directly with the CPG recommendation direction, exact numerical figures (percentages, sensitivity, odds/risk ratios, 95% CI), and the strength of recommendation and certainty of evidence whenever stated in the excerpts."""
 
 # General Filipino/Taglish -> English clinical glossary for retrieval-only query normalization
 # (Original Tagalog/Taglish question is still sent to the LLM so responses stay in Taglish.)
@@ -37,6 +37,11 @@ FILIPINO_CLINICAL_GLOSSARY = {
     "lagnat": "fever",
     "nilalagnat": "fever",
     "araw": "days",
+    "pitong araw": "7 days more than 5 days after symptom onset IgM IgG",
+    "lampas limang araw": "more than 5 days after symptom onset IgM IgG",
+    "sapat na ba": "sufficient alone behavioral measures",
+    "hindi magka-dengue": "prevent dengue prevention",
+    "iwas": "prevent prevention",
     "pitong": "7 seven",
     "tatlong": "3 three",
     "limang": "5 five",
