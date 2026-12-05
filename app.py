@@ -30,7 +30,7 @@ EXAMPLES = [
     "Kailan dapat i-admit sa ospital ang pasyenteng may dengue?",
 ]
 
-st.set_page_config(page_title="Denguide", page_icon="í¶Ÿ", layout="centered")
+st.set_page_config(page_title="Denguide", page_icon=":mosquito:", layout="centered")
 
 
 # ---------------------------------------------------------------- cached resources
@@ -117,7 +117,7 @@ with st.sidebar:
             st.write("â€¢ " + q)
 
 # ---------------------------------------------------------------- main page
-st.title("í¶Ÿ Denguide")
+st.title("Denguide")
 st.caption("Guideline lookup for primary care providers Â· AI3 Group 11")
 st.info(
     "Research prototype for health professionals. Answers are grounded on the 2023 Philippine DOH Dengue CPG "

@@ -217,3 +217,93 @@ def test_reranker_reorders_and_gates():
     assert hits[0]["chunk_id"] == "c2"
     assert hits[0]["score"] == 0.91
     assert len(r.relevant(hits)) == 1
+
+
+def test_source_citation_validation_catches_wrong_source():
+    """Verify (source_id, page) validator catches citing an India NCVBDC page as DOH CPG (U48 bug)."""
+    from src import evaluate as ev
+
+    doh_hit = [{"source_id": "doh_cpg_2023", "source_doc": "DOH CPG 2023", "pages": "26"}]
+    ncv_hit = [{"source_id": "india_ncvbdc_2023", "source_doc": "India NCVBDC 2023", "pages": "6,7,8"}]
+
+    ok_doh = ev.validate_source_citations("NS1 RDT is recommended (CPG p. 26).", doh_hit)
+    assert ok_doh["source_citation_valid"] is True
+
+    ok_ncv = ev.validate_source_citations("Incubation is 4-6 days (India NCVBDC 2023, p. 6).", ncv_hit)
+    assert ok_ncv["source_citation_valid"] is True
+
+    bad_u48 = ev.validate_source_citations("Incubation is 4-6 days (CPG p. 6).", ncv_hit)
+    assert bad_u48["source_citation_valid"] is False
+    assert "doh_cpg_2023:p.6" in bad_u48["wrong_source_citations"]
+
+
+def test_source_policy_enforcement_in_code():
+    """Verify source_policy is enforced in code before context reaches the LLM."""
+    from src.rag import DenguideRAG, build_messages
+
+    class _DummyIndex:
+        def as_retriever(self, similarity_top_k=2):
+            return None
+
+    ncv_only = [{
+        "chunk_id": "ncv_001", "source_id": "india_ncvbdc_2023",
+        "source_doc": "India NCVBDC 2023", "source_role": "supporting",
+        "pages": "6", "score": 0.99, "text": "Incubation period is 4-6 days.",
+    }]
+    rag_strict = DenguideRAG(_DummyIndex(), cutoff=0.35, source_policy="primary_required")
+    assert rag_strict.relevant(ncv_only) == []
+
+    rag_labeled = DenguideRAG(_DummyIndex(), cutoff=0.35, source_policy="supporting_labeled")
+    assert len(rag_labeled.relevant(ncv_only)) == 1
+    msgs = build_messages("What is the incubation period?", ncv_only)
+    assert "India NCVBDC (2023)" in msgs[1]["content"]
+
+
+def test_build_rag_factory_parity():
+    """Verify build_rag() wires candidate_k and cutoff consistently with zero post-init mutation."""
+    from src.config import CONFIG
+    from src.rag import build_rag
+
+    seen = {}
+
+    class _DummyIndex:
+        def as_retriever(self, similarity_top_k=2):
+            seen["k"] = similarity_top_k
+            return None
+
+    class _DummyReranker:
+        def predict(self, pairs):
+            return [0.9] * len(pairs)
+
+    rag_rr = build_rag(_DummyIndex(), use_reranker=True, reranker=_DummyReranker())
+    assert rag_rr.candidate_k == CONFIG["candidate_k"] == 10
+    assert seen["k"] == 10
+    assert rag_rr.cutoff == CONFIG["reranker_cutoff"]
+
+    rag_dense = build_rag(_DummyIndex(), use_reranker=False)
+    assert rag_dense.candidate_k == CONFIG["top_k"] == 2
+    assert seen["k"] == 2
+    assert rag_dense.cutoff == CONFIG["sim_cutoff"]
+
+
+def test_retrieval_metrics_separates_fixed_k_and_adaptive_k():
+    """Verify retrieval_metrics() labels variable-length lists as @adaptive rather than inferring @1."""
+    import pandas as pd
+    from src import evaluate as ev
+
+    df = pd.DataFrame([
+        {"in_scope": 1, "relevant_flags": [True]},
+        {"in_scope": 1, "relevant_flags": [False, True]},
+    ])
+    m_adap = ev.retrieval_metrics(df)
+    assert "precision@adaptive" in m_adap
+    assert "hit_rate@adaptive" in m_adap
+    assert m_adap["avg_k"] == 1.5
+    assert m_adap["k_distribution"] == {1: 1, 2: 1}
+
+    df_fixed = pd.DataFrame([
+        {"in_scope": 1, "relevant_flags": [True, False]},
+        {"in_scope": 1, "relevant_flags": [False, True]},
+    ])
+    m_fix = ev.retrieval_metrics(df_fixed, fixed_k=2)
+    assert "precision@2" in m_fix and m_fix["hit_rate@2"] == 1.0

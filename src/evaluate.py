@@ -95,21 +95,98 @@ def _ndcg(flags):
     return float(dcg / idcg)
 
 
-def retrieval_metrics(table):
-    """precision@k, recall@k (hit rate), MRR, and nDCG@k over in-scope questions."""
+def retrieval_metrics(table, fixed_k=None):
+    """
+    Retrieval metrics over in-scope questions.
+    Separates fixed-K evaluation from variable-length Adaptive-K evaluation (never infers fixed K
+    from Row 1 of a variable-length list) and reports Hit Rate alongside conventional Recall.
+    """
     t = table[table["in_scope"] == 1]
     if t.empty:
         return {}
-    precision = t["relevant_flags"].apply(lambda f: sum(f) / len(f) if f else 0.0)
-    recall = t["relevant_flags"].apply(lambda f: 1.0 if any(f) else 0.0)
-    f1 = (2 * precision * recall / (precision + recall)).fillna(0.0)
-    mrr = t["relevant_flags"].apply(lambda f: next((1 / (i + 1) for i, x in enumerate(f) if x), 0.0))
-    ndcg = t["relevant_flags"].apply(_ndcg)
-    k = len(t["relevant_flags"].iloc[0])
-    return {f"precision@{k}": round(precision.mean(), 3), f"recall@{k}": round(recall.mean(), 3),
-            f"f1@{k}": round(f1.mean(), 3),
-            "mrr": round(mrr.mean(), 3), f"ndcg@{k}": round(ndcg.mean(), 3),
-            "n_in_scope": int(len(t))}
+    flags_series = t["relevant_flags"].apply(lambda f: list(f[:fixed_k]) if fixed_k else list(f))
+    lengths = flags_series.apply(len)
+    is_fixed = (fixed_k is not None) or (lengths.nunique() == 1)
+    k_lbl = str(fixed_k if fixed_k is not None else int(lengths.iloc[0])) if is_fixed else "adaptive"
+
+    precision = flags_series.apply(lambda f: (sum(f) / (fixed_k or len(f))) if (fixed_k or len(f)) else 0.0)
+    hit_rate = flags_series.apply(lambda f: 1.0 if any(f) else 0.0)
+    f1 = (2 * precision * hit_rate / (precision + hit_rate)).fillna(0.0)
+    mrr = flags_series.apply(lambda f: next((1 / (i + 1) for i, x in enumerate(f) if x), 0.0))
+    ndcg = flags_series.apply(_ndcg)
+
+    out = {
+        f"precision@{k_lbl}": round(float(precision.mean()), 3),
+        f"recall@{k_lbl}": round(float(hit_rate.mean()), 3),
+        f"hit_rate@{k_lbl}": round(float(hit_rate.mean()), 3),
+        f"f1@{k_lbl}": round(float(f1.mean()), 3),
+        "mrr": round(float(mrr.mean()), 3),
+        f"ndcg@{k_lbl}": round(float(ndcg.mean()), 3),
+        "avg_k": round(float(lengths.mean()), 2),
+        "n_in_scope": int(len(t)),
+    }
+    if not is_fixed:
+        out["k_distribution"] = {int(k): int(v) for k, v in lengths.value_counts().sort_index().items()}
+    return out
+
+
+_SRC_CITE_RE = re.compile(
+    r"\((?P<src>DOH\s+CPG\s+2023|CPG|India\s+NCVBDC\s+2023)[,\s]+p\.?\s*(?P<pages>[ivxlcdm0-9,\s\-–]+)\)",
+    re.I,
+)
+
+
+def cited_sources_and_pages(answer):
+    """Extract (source_id, page) pairs from source-aware citations in an answer."""
+    pairs = set()
+    for m in _SRC_CITE_RE.finditer(answer or ""):
+        raw_src = m.group("src").strip().lower()
+        src_id = "india_ncvbdc_2023" if "ncvbdc" in raw_src else "doh_cpg_2023"
+        for tok in re.split(r"[,\s\-–]+", m.group("pages").strip()):
+            tok = tok.strip().lower()
+            if tok and re.fullmatch(r"[ivxlcdm]+|\d+", tok):
+                pairs.add((src_id, tok))
+    return pairs
+
+
+def validate_source_citations(answer, used_hits, refused=False):
+    """
+    Validate that every cited (source_id, page) pair belongs to the exact matching source
+    in used_hits (prevents citing India NCVBDC passages as DOH CPG).
+    """
+    if refused:
+        return {
+            "source_citation_valid": True,
+            "wrong_source_citations": [],
+            "unsupported_page_citations": [],
+            "missing_citation": False,
+        }
+    cited = cited_sources_and_pages(answer)
+    given_by_src = {}
+    all_given_pages = set()
+    for h in used_hits or []:
+        sid = h.get("source_id") or ("india_ncvbdc_2023" if "ncvbdc" in str(h.get("source_doc", "")).lower() else "doh_cpg_2023")
+        pages = {p.strip().lower() for p in str(h.get("pages", "")).split(",") if p.strip()}
+        given_by_src.setdefault(sid, set()).update(pages)
+        all_given_pages.update(pages)
+
+    wrong_source = []
+    unsupported_page = []
+    for sid, pg in sorted(cited):
+        if pg in given_by_src.get(sid, set()):
+            continue
+        elif pg in all_given_pages:
+            wrong_source.append(f"{sid}:p.{pg}")
+        else:
+            unsupported_page.append(f"{sid}:p.{pg}")
+
+    missing = len(cited) == 0
+    return {
+        "source_citation_valid": (not wrong_source) and (not unsupported_page) and (not missing),
+        "wrong_source_citations": wrong_source,
+        "unsupported_page_citations": unsupported_page,
+        "missing_citation": missing,
+    }
 
 
 def tune_cutoff(table, grid=None):
