@@ -14,7 +14,8 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # make `src` importable
 from src.config import CONFIG, LOGS_DIR, ensure_dirs        # noqa: E402
 from src.index import get_embed_model, load_index           # noqa: E402
-from src.rag import DenguideRAG, REFUSAL                     # noqa: E402
+import torch
+from src.rag import DenguideRAG, REFUSAL, get_reranker                     # noqa: E402
 
 ensure_dirs()
 logging.basicConfig(filename=LOGS_DIR / "app.log", level=logging.INFO,
@@ -76,11 +77,24 @@ def show_message(msg):
                 st.caption(msg["meta"])
 
 
+@st.cache_resource(show_spinner="Loading BGE-M3 cross-encoder reranker...")
+def get_reranker_cached():
+    return get_reranker()
+
+
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
     st.header("Settings")
     mode = st.radio("Answer model", list(CONFIG["llms"]) + [RETRIEVAL_ONLY])
-    st.caption(f"Top-k: {CONFIG['top_k']} · similarity cutoff: {CONFIG['sim_cutoff']}")
+    use_reranker = st.toggle(
+        "Cross-encoder reranker (BGE-M3)",
+        value=torch.cuda.is_available(),
+        help="Recommended on GPU (Adaptive K in [1,2]); turn off on CPU laptops for faster demo.",
+    )
+    if use_reranker:
+        st.caption(f"Adaptive K in [1, {CONFIG['top_k']}] · reranker cutoff: {CONFIG['reranker_cutoff']}")
+    else:
+        st.caption(f"Top-k: {CONFIG['top_k']} · dense cutoff: {CONFIG['sim_cutoff']}")
     st.caption("Knowledge base: DOH Clinical Practice Guideline on Dengue (May 2023)")
     if st.button("Clear chat"):
         st.session_state.messages = []
@@ -116,6 +130,8 @@ if question is not None:
         try:
             with st.spinner("Searching the guideline..."):
                 rag = get_rag()
+                rag.use_reranker = use_reranker
+                rag.reranker = get_reranker_cached() if use_reranker else None
                 hits = rag.retrieve(question)
                 used = rag.relevant(hits)
 
