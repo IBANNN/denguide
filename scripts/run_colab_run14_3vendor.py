@@ -88,7 +88,7 @@ def load_4bit_model(model_id):
         model_id,
         quantization_config=bnb,
         device_map="auto",
-        torch_dtype=torch.bfloat16,
+        dtype=torch.bfloat16,
     )
     model.eval()
     return tok, model
