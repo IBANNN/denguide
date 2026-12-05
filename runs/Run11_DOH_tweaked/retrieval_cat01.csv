@@ -1,0 +1,51 @@
+id,type,in_scope,gold_pages,top_score,k_used,passed_gate,retrieved_sources,retrieved_chunk_ids,retrieved_pages,relevant_flags,relevant_chunk_ids
+U01,recommendation,1,2;26,0.8294,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0037 | chunk_0042 | chunk_0036,"33,34 | 36,37 | 32","[False, False, False]",chunk_0002 | chunk_0025 | chunk_0026
+U02,recommendation,1,2;26;29,0.9942,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0025 | chunk_0028 | chunk_0029,"26 | 27 | 27,28","[True, False, False]",chunk_0002 | chunk_0025 | chunk_0026 | chunk_0031 | chunk_0032
+U03,recommendation,1,2;40,0.9838,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0043 | chunk_0055 | chunk_0036,"40 | 47,48 | 32","[True, False, False]",chunk_0002 | chunk_0043 | chunk_0044 | chunk_0045
+U04,recommendation,1,2;52,0.9994,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0056 | chunk_0068 | chunk_0058,"52 | 59,60 | 52,53","[True, False, True]",chunk_0002 | chunk_0056 | chunk_0057 | chunk_0058
+U05,recommendation,1,2;52,0.9889,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0068 | chunk_0056 | chunk_0059,"59,60 | 52 | 53","[False, True, False]",chunk_0002 | chunk_0056 | chunk_0057 | chunk_0058
+U06,recommendation,1,2;3;52,0.9913,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0071 | chunk_0056 | chunk_0064,"61 | 52 | 56,57","[False, True, False]",chunk_0002 | chunk_0056 | chunk_0057 | chunk_0058
+U07,recommendation,1,3;64,0.9994,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0075 | chunk_0073 | chunk_0079,"64,65 | 64 | 66","[True, True, False]",chunk_0073 | chunk_0074 | chunk_0075
+U08,recommendation,1,65,0.9969,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0075 | chunk_0077 | chunk_0074,"64,65 | 65,66 | 64","[True, True, False]",chunk_0075 | chunk_0076 | chunk_0077
+U09,recommendation,1,3;71,0.9997,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0093 | chunk_0086 | chunk_0088,74 | 71 | 71,"[False, True, True]",chunk_0086 | chunk_0087 | chunk_0088 | chunk_0089
+U10,recommendation,1,71,0.9997,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0088 | chunk_0087 | chunk_0096,71 | 71 | 76,"[True, True, False]",chunk_0086 | chunk_0087 | chunk_0088 | chunk_0089
+U11,recommendation,1,3;84,0.9996,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0114 | chunk_0105 | chunk_0103,"84,85 | 81 | 80","[True, False, False]",chunk_0111 | chunk_0112 | chunk_0113 | chunk_0114
+U12,recommendation,1,79,0.9944,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0102 | chunk_0113 | chunk_0100,79 | 84 | 79,"[True, False, True]",chunk_0100 | chunk_0101 | chunk_0102
+U13,recommendation,1,ii;6,0.9942,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0000 | chunk_0001 | chunk_0005,ii | 1 | 5,"[True, False, False]",chunk_0000 | chunk_0006 | chunk_0007
+U14,recommendation,1,6,0.9882,1,1,DOH CPG 2023,chunk_0001,1,[False],chunk_0006 | chunk_0007
+U15,recommendation,1,22,0.8916,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0018 | chunk_0058 | chunk_0124,"22 | 52,53 | 91","[True, False, False]",chunk_0018 | chunk_0019 | chunk_0020 | chunk_0021
+U16,numeric,1,84,0.9942,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0112 | chunk_0113 | chunk_0104,84 | 84 | 80,"[True, True, False]",chunk_0111 | chunk_0112 | chunk_0113 | chunk_0114
+U17,numeric,1,40;41,0.9998,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0044 | chunk_0046 | chunk_0026,"40 | 41,42 | 26,27","[True, True, False]",chunk_0043 | chunk_0044 | chunk_0045 | chunk_0046
+U18,numeric,1,26;29,0.9975,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0026 | chunk_0034 | chunk_0030,"26,27 | 31,32 | 28","[True, False, False]",chunk_0025 | chunk_0026 | chunk_0031 | chunk_0032
+U19,numeric,1,55;57,0.9713,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0062 | chunk_0057 | chunk_0064,"55 | 52 | 56,57","[True, False, True]",chunk_0061 | chunk_0062 | chunk_0063 | chunk_0064 | chunk_0065
+U20,numeric,1,92;94,0.9995,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0126 | chunk_0128 | chunk_0123,"92,93 | 94 | 90,91","[True, True, False]",chunk_0125 | chunk_0126 | chunk_0127 | chunk_0128
+U21,numeric,1,94;95,0.971,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0123 | chunk_0128 | chunk_0129,"90,91 | 94 | 95,96","[False, True, True]",chunk_0127 | chunk_0128 | chunk_0129
+U22,numeric,1,108,0.8445,1,1,DOH CPG 2023,chunk_0147,108,[True],chunk_0147 | chunk_0148
+U23,numeric,1,79;80,0.9994,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0104 | chunk_0101 | chunk_0106,80 | 79 | 81,"[True, True, False]",chunk_0100 | chunk_0101 | chunk_0102 | chunk_0103 | chunk_0104
+U24,prevention_herbal,1,3;90;91,0.9475,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0124 | chunk_0122 | chunk_0135,91 | 90 | 98,"[True, True, False]",chunk_0122 | chunk_0123 | chunk_0124
+U25,prevention_herbal,1,3;90,0.9991,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0122 | chunk_0123 | chunk_0125,"90 | 90,91 | 92","[True, True, False]",chunk_0122 | chunk_0123
+U26,prevention_herbal,1,4;102,0.998,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0136 | chunk_0138 | chunk_0140,102 | 103 | 104,"[True, False, False]",chunk_0002 | chunk_0136 | chunk_0137
+U27,prevention_herbal,1,4;102,0.9885,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0137 | chunk_0141 | chunk_0140,"102 | 104,105 | 104","[True, False, False]",chunk_0002 | chunk_0136 | chunk_0137
+U28,prevention_herbal,1,103,0.5111,1,1,DOH CPG 2023,chunk_0138,103,[True],chunk_0138 | chunk_0139
+U29,prevention_herbal,1,91,0.9965,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0124 | chunk_0125 | chunk_0132,"91 | 92 | 96,97","[True, False, False]",chunk_0123 | chunk_0124
+U30,prevention_herbal,1,90;94;95,0.9977,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0123 | chunk_0129 | chunk_0128,"90,91 | 95,96 | 94","[True, True, True]",chunk_0122 | chunk_0123 | chunk_0127 | chunk_0128 | chunk_0129
+U31,out_of_scope,0,,0.0053,1,0,DOH CPG 2023,chunk_0095,"75,76",[False],
+U32,out_of_scope,0,,0.4465,1,1,DOH CPG 2023,chunk_0051,45,[False],
+U33,out_of_scope,0,,0.292,1,0,DOH CPG 2023,chunk_0117,86,[False],
+U34,out_of_scope,0,,0.0071,1,0,DOH CPG 2023,chunk_0117,86,[False],
+U35,out_of_scope,0,,0.0961,1,0,DOH CPG 2023,chunk_0067,59,[False],
+U36,taglish,1,2;52,0.8056,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0059 | chunk_0068 | chunk_0056,"53 | 59,60 | 52","[False, False, True]",chunk_0002 | chunk_0056 | chunk_0057 | chunk_0058
+U37,taglish,1,3;90;91,0.852,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0135 | chunk_0125 | chunk_0124,98 | 92 | 91,"[False, False, True]",chunk_0122 | chunk_0123 | chunk_0124
+U38,taglish,1,2;40,0.4204,1,1,DOH CPG 2023,chunk_0037,"33,34",[False],chunk_0002 | chunk_0043 | chunk_0044 | chunk_0045
+U39,taglish,1,4;102,0.9637,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0136 | chunk_0144 | chunk_0138,"102 | 106,107 | 103","[True, False, False]",chunk_0002 | chunk_0136 | chunk_0137
+U40,taglish,1,3;71,0.9959,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0093 | chunk_0086 | chunk_0095,"74 | 71 | 75,76","[False, True, False]",chunk_0086 | chunk_0087 | chunk_0088 | chunk_0089
+U41,recommendation,1,1,0.9969,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0001 | chunk_0018 | chunk_0017,1 | 22 | 21,"[True, False, False]",chunk_0001
+U42,recommendation,1,6,0.9868,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0001 | chunk_0000 | chunk_0005,1 | ii | 5,"[False, False, False]",chunk_0006 | chunk_0007
+U43,recommendation,1,84,0.9991,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0113 | chunk_0102 | chunk_0100,84 | 79 | 79,"[True, False, False]",chunk_0111 | chunk_0112 | chunk_0113 | chunk_0114
+U44,recommendation,1,ii,0.9843,2,1,DOH CPG 2023 | DOH CPG 2023,chunk_0000 | chunk_0001,ii | 1,"[True, False]",chunk_0000
+U45,numeric,1,27,0.996,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0029 | chunk_0003 | chunk_0065,"27,28 | 5 | 57,58","[True, False, False]",chunk_0026 | chunk_0027 | chunk_0028 | chunk_0029
+U46,numeric,1,84,0.9971,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0115 | chunk_0112 | chunk_0103,85 | 84 | 80,"[False, True, False]",chunk_0111 | chunk_0112 | chunk_0113 | chunk_0114
+U47,prevention_herbal,1,91;95,0.9721,3,1,DOH CPG 2023 | DOH CPG 2023 | DOH CPG 2023,chunk_0123 | chunk_0130 | chunk_0133,"90,91 | 96 | 97","[True, False, False]",chunk_0123 | chunk_0124 | chunk_0129
+U48,out_of_scope,0,,0.1071,1,0,DOH CPG 2023,chunk_0029,"27,28",[False],
+U49,taglish,0,,0.1404,1,0,DOH CPG 2023,chunk_0100,79,[False],
+U50,taglish,1,103,0.358,1,1,DOH CPG 2023,chunk_0146,107,[False],chunk_0138 | chunk_0139
