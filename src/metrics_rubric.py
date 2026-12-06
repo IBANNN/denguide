@@ -327,7 +327,7 @@ def build_rubric_summary_table(model_dfs):
     rows = []
     for model_name, df in model_dfs.items():
         rm = retrieval_metrics(df) if "relevant_flags" in df.columns else {}
-        k = len(df["relevant_flags"].iloc[0]) if "relevant_flags" in df.columns and len(df) else CONFIG["top_k"]
+        k = next((key.split("@", 1)[1] for key in rm if key.startswith("precision@")), "2")
         eff = compute_efficiency_summary(df)
         row = {
             "model": model_name,
