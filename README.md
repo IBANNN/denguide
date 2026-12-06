@@ -1,90 +1,68 @@
 # Denguide
 
-A retrieval-augmented (RAG) chatbot for DOH Dengue Guideline lookup in primary care.
-AI3 Machine Project, Group 11: Aldea, Adrian Ivan D. · Balugay, Ricci Marcelino P. · Dorosan, Jessica Danielle D.
+**AI3 Machine Project — Group 11**  
+Aldea, Adrian Ivan D. · Balugay, Ricci Marcelino P. · Dorosan, Jessica Danielle D.
 
-Denguide answers clinician questions using only the DOH Clinical Practice Guideline on Dengue (May 2023).
-Each answer cites the guideline page. Questions the guideline does not cover get a fixed refusal.
-The project compares two open-weight LLMs inside the same pipeline: **Qwen3-8B** and **Gemma 3 12B-IT**.
+Denguide is a retrieval-augmented generation (RAG) clinical lookup assistant for Filipino primary care providers. It answers dengue diagnosis, management, and prevention questions strictly from curated 2023 clinical guidelines, enforces source-accurate inline citations, supports both English and Filipino/Taglish queries, and refuses out-of-scope questions.
 
-## Repository layout
+> **Prototype notice:** Denguide is a research prototype for health professionals and does not replace clinical judgment. Do not enter patient names or personal identifiers.
 
-```
-denguide/
-├── app.py                     Streamlit chat app
-├── src/
-│   ├── config.py              paths and every setting (chunk size, top-k, cutoff, model IDs)
-│   ├── ingest.py              PDF -> clean paragraphs -> chunks
-│   ├── index.py               BGE-M3 embeddings + Chroma vector store
-│   ├── llm.py                 Qwen3-8B / Gemma 3 12B in 4-bit (needs a GPU)
-│   ├── rag.py                 retrieval, cutoff, grounded prompt, refusal
-│   └── evaluate.py            metrics, cutoff tuning, judge, blind ratings
-├── notebooks/
-│   └── Denguide_RAG_Group11.ipynb   Colab notebook (Sections 0-10 of the spec), latest run
-├── eval/
-│   ├── dev/dev_questions.csv  40 development questions (tuning only; d16-d40 added for Run 05)
-│   └── unseen/                template only; the real unseen set stays private (see below)
-├── data/raw/                  CPG Dengue 2023.pdf
-├── tests/                     CPU tests with stand-in models
-├── docs/                      progress report, model rationale, progress deck
-├── outputs/                   copy of the Drive work folder, pushed from Colab (latest chunks, index, results, logs)
-└── runs/                      every Colab run, numbered: run index, settings, issue tracker (runs/README.md)
-    └── RunNN_<date>_<step>_<name>/   notebook and result files of that run
-```
+## Architecture at a Glance
 
-Generated files (chunks, Chroma database, results, logs) go to the **work folder**: Google Drive on Colab,
-or `workspace/` locally. Set it with the `DENGUIDE_DIR` environment variable. At the end of each Colab session,
-`save_to_github()` in the notebook copies the Drive folder to `outputs/` in this repo and pushes it.
-The unseen question set stays out of `outputs/` until the final run.
+- **Curated 2-Document Knowledge Base (`denguide_2docs_v1`, 187 chunks):**
+  - **Primary (151 chunks):** Philippine Department of Health (DOH) *Clinical Practice Guideline on Dengue* (May 2023) (`src/ingest.py`).
+  - **Supporting (36 chunks):** Curated 27 primary-care pages from the India NCVBDC *National Guidelines for Clinical Management of Dengue Fever* (2023) (`src/ingest_supporting.py`).
+- **Two-Stage Retrieval & Source Policy (`src/rag.py`):**
+  - Bilingual Filipino/Taglish retrieval-only query normalization (`FILIPINO_CLINICAL_GLOSSARY`).
+  - Stage 1 dense retrieval with `BAAI/bge-m3` (`candidate_k = 10`, ChromaDB).
+  - Stage 2 cross-encoder reranking with `BAAI/bge-reranker-v2-m3`, dev-calibrated refusal gate (`reranker_cutoff = 0.35`), and Adaptive `K in [1, 2]` (`secondary_reranker_cutoff = 0.95`).
+  - Code-level `source_policy` enforcement (`supporting_labeled` or `primary_required`) and source-aware citations (`Prompt v3.5`: `(CPG p. X)` for DOH CPG; `(India NCVBDC 2023, p. X)` for supporting guidance).
+- **Three Unrelated Open-Weight LLMs:**
+  - `Qwen/Qwen3-8B` (Alibaba, 8B Dense)
+  - `google/gemma-4-26B-A4B-it` (Google, 26B/4B-active MoE)
+  - `meta-llama/Llama-3.3-70B-Instruct` (Meta, 70B Dense, 4-bit NF4)
+- **Independent 4th-Vendor Evaluation (`src/metrics_rubric.py`):**
+  - `microsoft/Phi-4` (14B, greedy decoding) for Cat 04–05 judging, `intfloat/multilingual-e5-base` for Cat 03 Cosine Similarity, `xlm-roberta-base` for BERTScore, `ROUGE-1/2/L`, and streaming Cat 06 efficiency telemetry.
 
-## How we work
+## Repository Layout
 
-| Where | What |
-|---|---|
-| **Claude Code / VS Code (laptop)** | Edit code, run `python -m pytest -q`, commit and push |
-| **GitHub** | Single source of truth; issues, milestones and pull requests |
-| **Google Colab (T4 GPU)** | Pull the latest code, build the index, run the LLMs, save results to Drive, push them to `outputs/` |
+- `src/config.py` — Shared settings, `SOURCE_REGISTER`, thresholds, and 3-vendor model config.
+- `src/ingest.py` / `src/ingest_supporting.py` — PDF parsing and chunking for DOH CPG 2023 and India NCVBDC 2023.
+- `src/index.py` — `BAAI/bge-m3` embeddings and persistent versioned ChromaDB collections (`denguide_2docs_v1`) with explicit stable chunk IDs.
+- `src/rag.py` — `DenguideRAG`, `build_rag()` shared factory, bilingual normalization, reranker, source-policy enforcement, and `Prompt v3.5`.
+- `src/llm.py` — Local 4-bit/bf16 Hugging Face LLM loader with streaming TTFT & throughput metrics.
+- `src/evaluate.py` / `src/metrics_rubric.py` — Fixed-K vs. Adaptive-K retrieval metrics, `(source_id, page)` citation validator, ROUGE, BERTScore, E5 Cosine, RAGAS, and LLM-as-a-Judge helpers.
+- `app.py` — Streamlit clinical lookup web app using `build_rag()`, provenance display, GPU-aware reranker toggle, and privacy-safe logging (no raw user queries persisted).
+- `notebooks/` — Standalone reproducible notebooks (`Denguide_RAG_Group11_2Docs_Final.ipynb`, `Denguide_RAG_Group11_Final.ipynb`, and original `Denguide_RAG_Group11.ipynb`).
+- `scripts/` — Subprocess-isolated Colab evaluation runners and 300-DPI IEEE paper figure generator (`generate_paper_figures.py`).
+- `runs/` — Immutable archived evaluation runs (`Run01`–`Run15`), 300-DPI figures, and `runs/README.md`.
+- `tests/test_pipeline.py` — 16 automated unit and regression tests.
 
-Branch per task (`step1-index`, `step2-qwen-dev`, ...), open a pull request, and have one other member review it.
-
-## Running on Colab
-
-
-1. Runtime > Change runtime type > **T4 GPU**.
-2. Colab Secrets: `HF_TOKEN` (Hugging Face read token), `GITHUB_TOKEN` (fine-grained token for this repo with Contents: Read and write), optional `GEMINI_API_KEY` (judge).
-3. Accept the Gemma license at https://huggingface.co/google/gemma-3-12b-it with the same Hugging Face account.
-4. Open `notebooks/Denguide_RAG_Group11.ipynb` in Colab (File > Open notebook > GitHub) and run from the top.
-5. End of session: set `GITHUB_USER` in Section 0.2 to your username and run the last cell (`save_to_github`).
-   Save the notebook with File > Save a copy in GitHub.
-
-## Running locally (CPU, no LLM)
+## Running Locally (CPU — Retrieval-Only Demo & Tests)
 
 ```bash
-uv sync                                  # Python 3.12 environment from pyproject.toml + uv.lock
-uv run pytest -q                         # CPU tests with stand-in models (10 tests)
-uv run python -c "from src.ingest import run_ingest; print(run_ingest()[2])"   # cleaning + chunking
+uv sync
+uv run pytest -v
+uv run streamlit run app.py
 ```
-*(Or with pip: `pip install -r requirements.txt && python -m pytest -q`.)*
-The LLMs and BGE-M3 need a GPU for reasonable speed, so model runs happen on Colab.
 
-## Unseen test set (leakage control)
+In the Streamlit sidebar, select **`Retrieval only (no LLM)`** on CPU laptops to test the 187-chunk 2-Docs index, source provenance cards, bilingual search, reranker toggle, and refusal policy without needing a GPU.
 
-- 50 questions: one member wrote 40 **before any tuning**; 10 more (U41-U50) were added on 2026-11-26 to reach the course minimum of 50 (see `runs/README.md`).
-- The file lived only in the private Drive work folder (`eval/unseen/unseen_questions.csv`) throughout development.
-- Its SHA-256 hash (`bef34b6a803391c44c0bee5222316cbef933379ea17a0fca3ea7a70252bbd55e`) was verified before the final run (`FINAL_RUN_DONE = True`).
+## Running Full 3-Vendor Evaluation on Google Colab (G4 / A100 GPU)
 
-## Status
+1. Open `notebooks/Denguide_RAG_Group11_2Docs_Final.ipynb` on Google Colab (G4 96GB or A100-80GB runtime).
+2. Add `HF_TOKEN` (with access to Gemma 4 and Llama 3.3) to Colab Secrets.
+3. Run the notebook cells or invoke `PYTHONPATH=. python scripts/run_colab_run15_2docs_3vendor.py --stage all` (runs each model in an isolated subprocess with automatic Hugging Face cache cleanup).
 
-- [x] Topic, users, knowledge base, model selection (see `docs/`)
-- [x] Cleaning and chunking (114 of 211 pages kept, 53 tables rebuilt, 151 chunks)
-- [x] Code for indexing, RAG, evaluation and app (tested with stand-ins, Python 3.12 + `uv`)
-- [x] Step 1: unseen set written and hashed; Colab setup; BGE-M3 index; cutoff tuned on dev set (`0.61`, Run 01)
-- [x] Step 2: dev runs of Qwen3-8B and Gemma 3 12B, prompt optimization (`v2` → `v3`), and Top-K / threshold / ranking experiments (Runs 02–07, `Exp_Phase3–5`)
-- [x] Step 3: frozen configuration (`outputs/results/config.json`) and final 50-question unseen evaluation for both models (Run 08; `Recall@4 0.930`, `nDCG@4 0.754`, `OOS refused 1.000`, `Citation 0.983`)
-- [x] Step 4: two-stage reranking (`BAAI/bge-reranker-v2-m3`, Adaptive `K in [1, 2]`), bilingual retrieval normalization, Prompt `v3.4`, corpus ablations (`Run 09`–`Run 13`), and final **3-vendor unrelated evaluation (`Run 14`: Qwen3-8B, Gemma 4 26B-A4B, Llama 3.3 70B; independent Phi-4 + E5-base scoring) passing all 19/19 rubric targets** (`P@K 0.651`, `R@K 0.860`, `F1@K 0.721`, `MRR 0.791`, `Citation 1.000`, `Refusal 0.980–1.000`)
-- [ ] Step 5: IEEE paper, notebook write-up, deck, video
-- [ ] Step 6: submit and demo
+## Evaluation Summary (All 19 / 19 AI3 Rubric Targets Passed)
 
-## AI use
+| Configuration | Prec@K (`>=0.60`) | Rec@K (`>=0.80`) | F1@K (`>=0.65`) | MRR (`>=0.70`) | ROUGE-1 (`>=0.40`) | BERTScore F1 (`>=0.80`) | E5 Cosine (`>=0.75`) | Citation Acc (Uncited) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **DOH-Only (`Run14`, 151 chunks)** | 0.651 | 0.860 | 0.721 | 0.791 | 0.488–0.519 | 0.892–0.895 | 0.896–0.899 | **1.000** (0 / 150) |
+| **2-Docs (`Run15`, 187 chunks)** | 0.651 | 0.860 | 0.721 | **0.802** | 0.488–0.512 | 0.892–0.894 | 0.893–0.899 | **1.000** (0 / 150) |
+
+See `runs/README.md` for full per-model breakdowns across all 6 rubric categories and archived supplementary models (`Gemma 4 31B`, `Command-R 32B`).
+
+## AI Use
 
 Parts of this code, documentation, and evaluation analysis were assisted by Claude (Anthropic) and Google Gemini. The group authors, runs, validates, and explains every part of the submission, and declares all AI assistance with transcripts in the References section as required by the course.
