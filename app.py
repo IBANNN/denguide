@@ -46,7 +46,7 @@ st.markdown(
         --dg-radius: 8px;
       }
       /* ===== Layout ===== */
-      .block-container { padding-top: 1.5rem; padding-bottom: 2.5rem; max-width: 820px; }
+      .block-container { padding-top: 3.5rem; padding-bottom: 2.5rem; max-width: 820px; }
       /* ===== Header ===== */
       .dg-header { padding: 0 0 0.75rem 0; border-bottom: 1px solid var(--dg-border); margin-bottom: 0.9rem; }
       .dg-header h1 { margin: 0; padding: 0; font-size: 1.5rem; font-weight: 700; color: var(--dg-primary); letter-spacing: -0.01em; }
@@ -66,9 +66,10 @@ st.markdown(
       .dg-cat { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dg-muted); margin-bottom: 0.35rem; }
       .dg-cat-support { color: var(--dg-support); }
       .dg-welcome h3 a, .dg-welcome [data-testid="stHeaderActionElements"] { display: none; }
-      [class*="st-key-qp_"] button { justify-content: flex-start; text-align: left; min-height: 3.4rem; border-color: var(--dg-border); }
-      [class*="st-key-qp_"] button p { text-align: left; font-size: 0.92rem; line-height: 1.4; }
-      [class*="st-key-qp_"] button:hover { border-color: var(--dg-accent); color: var(--dg-primary); }
+      [class*="st-key-qp_"] button { justify-content: flex-start; text-align: left; min-height: 2.8rem; border: none; background: transparent; padding: 0.15rem 0; }
+      [class*="st-key-qp_"] button > div { width: 100%; text-align: left; }
+      [class*="st-key-qp_"] button p { text-align: left; font-size: 0.92rem; line-height: 1.4; margin: 0; }
+      [class*="st-key-qp_"] button:hover { background: transparent; color: var(--dg-accent); }
       /* ===== Conversation ===== */
       [data-testid="stChatMessage"] { border-radius: var(--dg-radius); }
       [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { background: var(--dg-tint); }
@@ -78,7 +79,7 @@ st.markdown(
       button:focus-visible, [role="radio"]:focus-visible, textarea:focus-visible { outline: 2px solid var(--dg-accent); outline-offset: 2px; }
       /* ===== Responsive ===== */
       @media (max-width: 640px) {
-        .block-container { padding-left: 1rem; padding-right: 1rem; padding-top: 1rem; }
+        .block-container { padding-left: 1rem; padding-right: 1rem; padding-top: 2.75rem; }
         .dg-header h1 { font-size: 1.3rem; }
       }
     </style>
@@ -144,6 +145,7 @@ def show_sources(hits, title, show_tech=False):
                 st.markdown(text[:600] + ("..." if len(text) > 600 else ""))
 
 
+USER_AVATAR = ":material/person:"
 ASSISTANT_AVATAR = ":material/medical_services:"
 CITATION_RE = re.compile(r"\((?:CPG|India NCVBDC 2023)[^()]*?pp?\.\s*[^()]+\)")
 
@@ -154,7 +156,7 @@ def format_citations(text):
 
 
 def show_message(msg, show_tech=False):
-    avatar = ASSISTANT_AVATAR if msg["role"] == "assistant" else None
+    avatar = ASSISTANT_AVATAR if msg["role"] == "assistant" else USER_AVATAR
     with st.chat_message(msg["role"], avatar=avatar):
         kind = msg.get("kind", "answer") if msg["role"] == "assistant" else "user"
         if kind == "refusal":
@@ -297,7 +299,11 @@ def render_welcome():
     return selected
 
 
-queued_prompt = render_welcome() if not st.session_state.messages else None
+welcome_slot = st.empty()
+queued_prompt = None
+if not st.session_state.messages:
+    with welcome_slot.container():
+        queued_prompt = render_welcome()
 
 for m in st.session_state.messages:
     show_message(m, show_tech)
@@ -311,6 +317,7 @@ if question is not None:
         st.warning(problem)
         st.stop()
 
+    welcome_slot.empty()
     req_id = uuid.uuid4().hex[:8]
     user_msg = {"role": "user", "content": question}
     st.session_state.messages.append(user_msg)
