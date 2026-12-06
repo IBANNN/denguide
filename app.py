@@ -7,6 +7,7 @@ Uses the shared build_rag() factory and persistent versioned 2-Docs index (dengu
 import base64
 import html
 import logging
+import os
 import re
 import sys
 import time
@@ -119,6 +120,9 @@ def model_slot():
 
 
 def get_llm(name):
+    if HF_API_MODE:
+        from src.hf_api_llm import HFInferenceLLM
+        return HFInferenceLLM(name)
     slot = model_slot()
     if slot["name"] != name:
         from src.llm import LocalLLM, free_gpu
@@ -191,6 +195,7 @@ def show_message(msg, show_tech=False):
 
 # ---------------------------------------------------------------- sidebar
 GPU_AVAILABLE = torch.cuda.is_available()
+HF_API_MODE = (not GPU_AVAILABLE) and bool(os.environ.get("HF_TOKEN"))
 
 
 def sidebar_section(title, caption=None):
@@ -202,13 +207,14 @@ def sidebar_section(title, caption=None):
 with st.sidebar:
     sidebar_section(
         "Answer model",
-        "GPU detected: LLM answers available." if GPU_AVAILABLE
-        else "CPU only: retrieval-only mode recommended.",
+        "GPU detected: local LLM answers available." if GPU_AVAILABLE
+        else ("Cloud LLM active via HF Inference API." if HF_API_MODE
+              else "CPU only: retrieval-only mode recommended."),
     )
     mode = st.radio(
         "Answer generator",
         [RETRIEVAL_ONLY] + list(CONFIG["llms"]),
-        index=0 if not GPU_AVAILABLE else 1,
+        index=1 if (GPU_AVAILABLE or HF_API_MODE) else 0,
         label_visibility="collapsed",
         help="Use Retrieval only on CPU laptops for instant demo; select an LLM on GPU.",
     )
@@ -376,7 +382,7 @@ if question is not None:
                 st.info(reply["content"], icon=":material/manage_search:")
                 outcome = "retrieval_only"
             else:
-                with st.spinner(f"Loading {mode} — the first load can take a few minutes..."):
+                with st.spinner(f"Connecting to {mode}..." if HF_API_MODE else f"Loading {mode} — the first load can take a few minutes..."):
                     rag.llm = get_llm(mode)
                 reply["content"] = st.write_stream(rag.stream_answer(question, used))
                 reply["sources"] = used
@@ -398,7 +404,7 @@ if question is not None:
                 req_id, CONFIG["collection_2docs"], mode, use_reranker, type(exc).__name__,
             )
             reply["content"] = ("Sorry, something went wrong while answering. Please try again. "
-                                "If it keeps happening, switch to *Retrieval only (no LLM)* in the sidebar.")
+                                "If it keeps happening, try another model or switch to *Retrieval only (no LLM)* in the sidebar.")
             reply["kind"] = "error"
             st.error(reply["content"], icon=":material/error:")
         st.session_state.messages.append(reply)
