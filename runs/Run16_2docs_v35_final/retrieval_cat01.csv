@@ -1,0 +1,51 @@
+id,type,in_scope,gold_pages,top_score,k_used,passed_gate,retrieved_sources,retrieved_chunk_ids,retrieved_pages,relevant_flags,relevant_chunk_ids
+U01,recommendation,1,2;26,0.8294,1,True,DOH CPG 2023,0ea5e6b1-113c-4155-a0b3-8373af251ff2,"33,34",[False],chunk_0002 | chunk_0025 | chunk_0026
+U02,recommendation,1,2;26;29,0.9942,2,True,DOH CPG 2023 | DOH CPG 2023,3666e26f-5aa9-4e1e-ad71-1b699957e698 | 354c2e2a-7b3c-44b3-993b-a386ca99dc19,26 | 27,"[True, False]",chunk_0002 | chunk_0025 | chunk_0026 | chunk_0031 | chunk_0032
+U03,recommendation,1,2;40,0.9838,2,True,DOH CPG 2023 | DOH CPG 2023,596c502c-dc54-4119-9b6f-0b870fc786b7 | 6c72cb36-8627-4ba6-89b3-06cfd28ac185,40 | 32,"[True, False]",chunk_0002 | chunk_0043 | chunk_0044 | chunk_0045
+U04,recommendation,1,2;52,0.9994,2,True,DOH CPG 2023 | DOH CPG 2023,9142fadf-7cd4-4bf1-a295-717c43e971df | f0e26401-f86f-4f1b-8917-85e033f86292,"52 | 59,60","[True, False]",chunk_0002 | chunk_0056 | chunk_0057 | chunk_0058
+U05,recommendation,1,2;52,0.9889,2,True,DOH CPG 2023 | DOH CPG 2023,f0e26401-f86f-4f1b-8917-85e033f86292 | 9142fadf-7cd4-4bf1-a295-717c43e971df,"59,60 | 52","[False, True]",chunk_0002 | chunk_0056 | chunk_0057 | chunk_0058
+U06,recommendation,1,2;3;52,0.9913,2,True,DOH CPG 2023 | DOH CPG 2023,f5a44107-cffa-4b12-bf66-5d773e0888b5 | 9142fadf-7cd4-4bf1-a295-717c43e971df,61 | 52,"[False, True]",chunk_0002 | chunk_0056 | chunk_0057 | chunk_0058 | ncvbdc_0002
+U07,recommendation,1,3;64,0.9994,2,True,DOH CPG 2023 | DOH CPG 2023,b831acc3-7411-4c4b-b926-ea93784ca633 | 71aaeff2-30c3-4c5b-b3e4-1d715f6e56ee,"64,65 | 64","[True, True]",chunk_0073 | chunk_0074 | chunk_0075 | ncvbdc_0002
+U08,recommendation,1,65,0.9969,1,True,DOH CPG 2023,b831acc3-7411-4c4b-b926-ea93784ca633,"64,65",[True],chunk_0075 | chunk_0076 | chunk_0077
+U09,recommendation,1,3;71,0.9997,2,True,DOH CPG 2023 | DOH CPG 2023,abf64176-e774-4fcc-87fe-098eccfcf883 | aaea5ebd-8855-4c16-9c49-bfd4ad31e864,71 | 74,"[True, False]",chunk_0086 | chunk_0087 | chunk_0088 | chunk_0089 | ncvbdc_0002
+U10,recommendation,1,71,0.9997,2,True,DOH CPG 2023 | DOH CPG 2023,e884178b-1fc5-42d3-aefc-5d97824da504 | 8796d998-eead-44fe-b162-2ed9d5f21dc5,71 | 71,"[True, True]",chunk_0086 | chunk_0087 | chunk_0088 | chunk_0089
+U11,recommendation,1,3;84,0.9996,2,True,DOH CPG 2023 | DOH CPG 2023,d7348fc4-81d2-49ba-bb68-7aee09c328b4 | f0f8e5b4-8c77-423b-a2b1-f1ed14874dd5,"84,85 | 81","[True, False]",chunk_0111 | chunk_0112 | chunk_0113 | chunk_0114 | ncvbdc_0002
+U12,recommendation,1,79,0.9944,2,True,DOH CPG 2023 | DOH CPG 2023,32902b75-4209-408d-b835-86b3c0c12594 | ad0d7df8-e86a-4acd-a1a8-b00f5c8c38f7,79 | 84,"[True, False]",chunk_0100 | chunk_0101 | chunk_0102
+U13,recommendation,1,ii;6,0.9942,2,True,DOH CPG 2023 | DOH CPG 2023,00961a13-ded9-41f4-a1eb-5b4e6079d788 | 2d250733-29b8-4a9f-87bc-a4c7f96e3a12,ii | 1,"[True, False]",chunk_0000 | chunk_0006 | chunk_0007 | ncvbdc_0005 | ncvbdc_0006 | ncvbdc_0007 | ncvbdc_0008
+U14,recommendation,1,6,0.9882,1,True,DOH CPG 2023,2d250733-29b8-4a9f-87bc-a4c7f96e3a12,1,[False],chunk_0006 | chunk_0007 | ncvbdc_0005 | ncvbdc_0006 | ncvbdc_0007 | ncvbdc_0008
+U15,recommendation,1,22,0.8916,1,True,DOH CPG 2023,209cf7c7-4a1c-4b67-a79d-727a9b06d631,22,[True],chunk_0018 | chunk_0019 | chunk_0020 | chunk_0021 | ncvbdc_0021
+U16,numeric,1,84,0.9942,2,True,DOH CPG 2023 | DOH CPG 2023,1ebc521a-08a6-430e-a99f-8d21c23428c0 | ad0d7df8-e86a-4acd-a1a8-b00f5c8c38f7,84 | 84,"[True, True]",chunk_0111 | chunk_0112 | chunk_0113 | chunk_0114
+U17,numeric,1,40;41,0.9998,2,True,DOH CPG 2023 | DOH CPG 2023,9443b3e2-c36e-477b-81e5-3db8cffe38f2 | 90ac5113-f8c3-430e-839a-a266668f12d8,"40 | 41,42","[True, True]",chunk_0043 | chunk_0044 | chunk_0045 | chunk_0046
+U18,numeric,1,26;29,0.9975,2,True,DOH CPG 2023 | DOH CPG 2023,64bc384e-ff24-4119-8185-40a620ca18db | 6fa54496-3c61-4cfa-8cb5-382cc7f91446,"26,27 | 31,32","[True, False]",chunk_0025 | chunk_0026 | chunk_0031 | chunk_0032
+U19,numeric,1,55;57,0.9713,2,True,DOH CPG 2023 | DOH CPG 2023,ac93a814-f63b-4772-9c6d-bf9c25fdcaeb | 5eedebe4-1825-430f-a34e-55b0dcde21a5,"55 | 55,56","[True, True]",chunk_0061 | chunk_0062 | chunk_0063 | chunk_0064 | chunk_0065 | ncvbdc_0033 | ncvbdc_0034
+U20,numeric,1,92;94,0.9995,2,True,DOH CPG 2023 | DOH CPG 2023,8d135138-b688-49cd-8b88-20f35afbe45d | ddba3d47-3c14-4cbd-b074-2f814b077114,"92,93 | 94","[True, True]",chunk_0125 | chunk_0126 | chunk_0127 | chunk_0128
+U21,numeric,1,94;95,0.971,2,True,DOH CPG 2023 | DOH CPG 2023,f00b3284-0d7e-4f78-a79d-17409f83803d | ddba3d47-3c14-4cbd-b074-2f814b077114,"90,91 | 94","[False, True]",chunk_0127 | chunk_0128 | chunk_0129
+U22,numeric,1,108,0.8445,1,True,DOH CPG 2023,873b6427-e9eb-47a0-ab2e-b3a9d97f9607,108,[True],chunk_0147 | chunk_0148
+U23,numeric,1,79;80,0.9994,2,True,DOH CPG 2023 | DOH CPG 2023,8e470d27-4cf6-48c8-8784-50abf8a0898d | 154eddb1-333d-4d06-bddc-7a7e4d5b76b2,80 | 79,"[True, True]",chunk_0100 | chunk_0101 | chunk_0102 | chunk_0103 | chunk_0104
+U24,prevention_herbal,1,3;90;91,0.9475,1,True,DOH CPG 2023,13caaebd-365f-4aa4-a8da-53f82305e226,91,[True],chunk_0122 | chunk_0123 | chunk_0124 | ncvbdc_0002
+U25,prevention_herbal,1,3;90,0.9991,2,True,DOH CPG 2023 | DOH CPG 2023,0f34b602-c2e3-456e-aee1-62c1d1906c3b | f00b3284-0d7e-4f78-a79d-17409f83803d,"90 | 90,91","[True, True]",chunk_0122 | chunk_0123 | ncvbdc_0002
+U26,prevention_herbal,1,4;102,0.998,2,True,DOH CPG 2023 | DOH CPG 2023,2fd4d853-5f60-440e-8b12-bae8382d366c | 41ac27ea-699e-42f2-9534-1b9a28c292cc,102 | 103,"[True, False]",chunk_0002 | chunk_0136 | chunk_0137 | ncvbdc_0002 | ncvbdc_0003 | ncvbdc_0004
+U27,prevention_herbal,1,4;102,0.9885,2,True,DOH CPG 2023 | DOH CPG 2023,6881481b-99f2-4d5e-8851-85c7f889b606 | 74244211-4529-461c-bc2c-5a28f42c9545,"102 | 104,105","[True, False]",chunk_0002 | chunk_0136 | chunk_0137 | ncvbdc_0002 | ncvbdc_0003 | ncvbdc_0004
+U28,prevention_herbal,1,103,0.5111,1,True,DOH CPG 2023,41ac27ea-699e-42f2-9534-1b9a28c292cc,103,[True],chunk_0138 | chunk_0139
+U29,prevention_herbal,1,91,0.9965,1,True,DOH CPG 2023,13caaebd-365f-4aa4-a8da-53f82305e226,91,[True],chunk_0123 | chunk_0124
+U30,prevention_herbal,1,90;94;95,0.9977,2,True,DOH CPG 2023 | DOH CPG 2023,f00b3284-0d7e-4f78-a79d-17409f83803d | 64c22fab-bc46-47d4-869b-69830b2a0873,"90,91 | 95,96","[True, True]",chunk_0122 | chunk_0123 | chunk_0127 | chunk_0128 | chunk_0129
+U31,out_of_scope,0,,0.1694,0,False,,,,[],
+U32,out_of_scope,0,,0.4465,1,True,DOH CPG 2023,350a3e04-e1b5-42d6-91d3-381e1aeb9603,45,[False],
+U33,out_of_scope,0,,0.7904,1,True,India NCVBDC 2023,8507d719-2360-4aca-96f2-4014e27e0c0f,56,[False],
+U34,out_of_scope,0,,0.0071,0,False,,,,[],
+U35,out_of_scope,0,,0.0961,0,False,,,,[],
+U36,taglish,1,2;52,0.8056,1,True,DOH CPG 2023,d35f1399-054c-4c9d-a52a-3dd8dea2b8cf,53,[False],chunk_0002 | chunk_0056 | chunk_0057 | chunk_0058
+U37,taglish,1,3;90;91,0.852,1,True,DOH CPG 2023,41b7ddf5-c53f-42f2-914c-d6e461e90577,98,[False],chunk_0122 | chunk_0123 | chunk_0124 | ncvbdc_0002
+U38,taglish,1,2;40,0.8343,1,True,DOH CPG 2023,0ea5e6b1-113c-4155-a0b3-8373af251ff2,"33,34",[False],chunk_0002 | chunk_0043 | chunk_0044 | chunk_0045
+U39,taglish,1,4;102,0.9774,2,True,DOH CPG 2023 | DOH CPG 2023,2fd4d853-5f60-440e-8b12-bae8382d366c | 6640e5d5-6f19-4783-9a3d-d9316283dfa2,"102 | 106,107","[True, False]",chunk_0002 | chunk_0136 | chunk_0137 | ncvbdc_0002 | ncvbdc_0003 | ncvbdc_0004
+U40,taglish,1,3;71,0.9959,2,True,DOH CPG 2023 | DOH CPG 2023,aaea5ebd-8855-4c16-9c49-bfd4ad31e864 | abf64176-e774-4fcc-87fe-098eccfcf883,74 | 71,"[False, True]",chunk_0086 | chunk_0087 | chunk_0088 | chunk_0089 | ncvbdc_0002
+U41,recommendation,1,1,0.9139,1,True,DOH CPG 2023,209cf7c7-4a1c-4b67-a79d-727a9b06d631,22,[False],chunk_0001 | ncvbdc_0000 | ncvbdc_0001 | ncvbdc_0002
+U42,recommendation,1,6,0.9868,1,True,DOH CPG 2023,2d250733-29b8-4a9f-87bc-a4c7f96e3a12,1,[False],chunk_0006 | chunk_0007 | ncvbdc_0005 | ncvbdc_0006 | ncvbdc_0007 | ncvbdc_0008
+U43,recommendation,1,84,0.9991,2,True,DOH CPG 2023 | DOH CPG 2023,ad0d7df8-e86a-4acd-a1a8-b00f5c8c38f7 | 32902b75-4209-408d-b835-86b3c0c12594,84 | 79,"[True, False]",chunk_0111 | chunk_0112 | chunk_0113 | chunk_0114
+U44,recommendation,1,ii,0.9843,1,True,DOH CPG 2023,00961a13-ded9-41f4-a1eb-5b4e6079d788,ii,[True],chunk_0000
+U45,numeric,1,27,0.996,2,True,DOH CPG 2023 | DOH CPG 2023,fcbb30ba-b719-46a2-b3e2-23b7443a8dab | 9873f734-c71a-4f61-93f9-974b452106eb,"27,28 | 5","[True, False]",chunk_0026 | chunk_0027 | chunk_0028 | chunk_0029
+U46,numeric,1,84,0.9971,2,True,DOH CPG 2023 | DOH CPG 2023,7b14f67b-6a24-4dda-9faf-d68e39aed8ad | 1ebc521a-08a6-430e-a99f-8d21c23428c0,85 | 84,"[False, True]",chunk_0111 | chunk_0112 | chunk_0113 | chunk_0114
+U47,prevention_herbal,1,91;95,0.9721,1,True,DOH CPG 2023,f00b3284-0d7e-4f78-a79d-17409f83803d,"90,91",[True],chunk_0123 | chunk_0124 | chunk_0129
+U48,out_of_scope,0,,0.9961,2,True,India NCVBDC 2023 | India NCVBDC 2023,f8163e72-b9fd-478f-b1d5-4d8027fb8e58 | a9f360bd-d865-4a7d-b7ad-3331f869c76b,"6,7,8 | 13,14","[False, False]",
+U49,taglish,0,,0.1404,0,False,,,,[],
+U50,taglish,1,103,0.8064,1,True,DOH CPG 2023,41ac27ea-699e-42f2-9534-1b9a28c292cc,103,[True],chunk_0138 | chunk_0139
