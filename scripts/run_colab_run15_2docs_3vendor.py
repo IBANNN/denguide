@@ -32,7 +32,7 @@ from llama_index.vector_stores.chroma import ChromaVectorStore
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, TextIteratorStreamer
 
 from src import evaluate as ev
-from src.config import CONFIG, REPO_DIR
+from src.config import CONFIG, REPO_DIR, resolve_source_meta
 from src.index import get_embed_model
 from src.metrics_rubric import (
     attach_relevant_chunk_ids,
@@ -45,6 +45,7 @@ from src.rag import (
     REFUSAL,
     SYSTEM_PROMPT,
     DenguideRAG,
+    build_messages,
     format_context,
     get_reranker,
 )
@@ -128,20 +129,24 @@ def stage_retrieval(device):
         col = client.get_or_create_collection("denguide_2docs")
         vs = ChromaVectorStore(chroma_collection=col)
         sc = StorageContext.from_defaults(vector_store=vs)
-        docs = [
-            Document(
+        docs = []
+        for c in chunks:
+            smeta = resolve_source_meta(c.get("source_doc", "DOH CPG 2023"))
+            docs.append(Document(
+                id_=str(c["chunk_id"]),
                 text=c["text"],
                 metadata={
-                    "chunk_id": c["chunk_id"],
+                    "chunk_id": str(c["chunk_id"]),
+                    "source_id": smeta["source_id"],
+                    "source_doc": smeta["source_doc"],
+                    "source_role": smeta["source_role"],
+                    "jurisdiction": smeta["jurisdiction"],
                     "pages": c["pages"],
                     "question": c.get("question", ""),
                     "section": c.get("section", ""),
                     "chapter": c.get("chapter", ""),
-                    "source_doc": c.get("source_doc", "DOH CPG 2023"),
                 },
-            )
-            for c in chunks
-        ]
+            ))
         index = VectorStoreIndex.from_documents(docs, storage_context=sc, embed_model=embed_model, show_progress=True)
         rag = DenguideRAG(index=index, llm=None, reranker=reranker)
 
@@ -306,16 +311,14 @@ def stage_generate(stage_key):
             }
         else:
             ctx = format_context(used)
-            messages = [
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": f"Excerpts:\n{ctx}\n\nQuestion: {q}"},
-            ]
+            messages = build_messages(q, used)
             ans, m = generate_stream(tok, model, messages, max_new_tokens=CONFIG["max_new_tokens"])
             refused = REFUSAL.lower() in ans.lower() or "not covered by the" in ans.lower()
 
         pages_given = sorted({p.strip() for h in used for p in str(h.get("pages", "")).split(",") if p.strip()})
         pages_cited = sorted(set(ev.cited_pages(ans))) if hasattr(ev, "cited_pages") else []
         cited_not_given = [p for p in pages_cited if p not in pages_given]
+        src_val = ev.validate_source_citations(ans, used, refused=refused)
 
         print(
             f"  {qid} (K={len(used)}) | lat={m['latency_s']}s | ttft={m['ttft_s']}s | "
@@ -353,6 +356,10 @@ def stage_generate(stage_key):
             "cited_not_given": ";".join(cited_not_given),
             "prompt_version": PROMPT_VERSION,
             "relevant_chunk_ids": item["relevant_chunk_ids"],
+            "source_citation_valid": src_val["source_citation_valid"],
+            "wrong_source_citations": ";".join(src_val["wrong_source_citations"]),
+            "unsupported_page_citations": ";".join(src_val["unsupported_page_citations"]),
+            "missing_citation": src_val["missing_citation"],
         })
 
     pd.DataFrame(rows).to_csv(OUT_DIR / f"{stem}_raw.csv", index=False)
@@ -433,14 +440,17 @@ def stage_score(device):
 
 
 def main():
+    global OUT_DIR
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", choices=["all", "retrieval", "gen_qwen", "gen_gemma26", "gen_llama33", "score"], default="all")
+    parser.add_argument("--out-name", default="Run15_2docs_3vendor_final", help="Folder under runs/")
     args = parser.parse_args()
+    OUT_DIR = REPO_DIR / "runs" / args.out_name
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if args.stage == "all":
         for st in ["retrieval", "gen_qwen", "gen_gemma26", "gen_llama33", "score"]:
-            subprocess.run([sys.executable, __file__, "--stage", st], check=True)
+            subprocess.run([sys.executable, __file__, "--stage", st, "--out-name", args.out_name], check=True)
         return
     if args.stage == "retrieval":
         stage_retrieval(device)
