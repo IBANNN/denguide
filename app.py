@@ -4,6 +4,7 @@ Denguide web app (Streamlit).
 Run from the project folder:   uv run streamlit run app.py
 Uses the shared build_rag() factory and persistent versioned 2-Docs index (denguide_2docs_v1).
 """
+import base64
 import html
 import logging
 import re
@@ -33,22 +34,35 @@ QUICK_PROMPTS = [
     ("Out-of-Scope Test", "What is the dosage of metformin for type 2 diabetes?"),
 ]
 
-st.set_page_config(page_title="Denguide | Clinical Dengue Lookup", page_icon="\U0001FA7A", layout="centered")
+ASSETS_DIR = Path(__file__).resolve().parent / "assets"
+ICON_PATH = ASSETS_DIR / "denguide_icon.png"
+st.set_page_config(
+    page_title="Denguide | Clinical Dengue Lookup",
+    page_icon=str(ICON_PATH) if ICON_PATH.exists() else "\U0001FA7A",
+    layout="centered",
+)
+if ICON_PATH.exists():
+    st.logo(str(ICON_PATH), icon_image=str(ICON_PATH))
 
 st.markdown(
     """
     <style>
       /* ===== Denguide design tokens ===== */
       :root {
-        --dg-primary: #115E59; --dg-accent: #0F766E; --dg-tint: #F0FDFA;
-        --dg-surface: #FFFFFF; --dg-text: #1E293B; --dg-muted: #475569;
-        --dg-border: #E2E8F0; --dg-support: #B45309; --dg-support-tint: #FFFBEB;
+        --dg-primary: var(--primary-color, #0F766E); --dg-accent: var(--primary-color, #0F766E);
+        --dg-tint: rgba(15, 118, 110, 0.10);
+        --dg-surface: var(--secondary-background-color, rgba(148, 163, 184, 0.08));
+        --dg-text: var(--text-color, inherit);
+        --dg-muted: color-mix(in srgb, var(--text-color, #475569) 68%, transparent);
+        --dg-border: color-mix(in srgb, var(--text-color, #64748B) 18%, transparent);
+        --dg-support: #D97706;
         --dg-radius: 8px;
       }
       /* ===== Layout ===== */
       .block-container { padding-top: 3.5rem; padding-bottom: 2.5rem; max-width: 820px; }
       /* ===== Header ===== */
-      .dg-header { padding: 0 0 0.75rem 0; border-bottom: 1px solid var(--dg-border); margin-bottom: 0.9rem; }
+      .dg-header { display: flex; align-items: center; gap: 0.85rem; padding: 0 0 0.75rem 0; border-bottom: 1px solid var(--dg-border); margin-bottom: 0.9rem; }
+      .dg-header-icon { width: 46px; height: 46px; flex-shrink: 0; object-fit: contain; }
       .dg-header h1 { margin: 0; padding: 0; font-size: 1.5rem; font-weight: 700; color: var(--dg-primary); letter-spacing: -0.01em; }
       .dg-header p { margin: 0.15rem 0 0 0; font-size: 0.95rem; color: var(--dg-text); }
       .dg-header .dg-meta-line { font-size: 0.82rem; color: var(--dg-muted); margin-top: 0.2rem; }
@@ -146,7 +160,7 @@ def show_sources(hits, title, show_tech=False):
 
 
 USER_AVATAR = ":material/person:"
-ASSISTANT_AVATAR = ":material/medical_services:"
+ASSISTANT_AVATAR = str(ICON_PATH) if ICON_PATH.exists() else ":material/medical_services:"
 CITATION_RE = re.compile(r"\((?:CPG|India NCVBDC 2023)[^()]*?pp?\.\s*[^()]+\)")
 
 
@@ -250,14 +264,22 @@ with st.sidebar:
 
 
 # ---------------------------------------------------------------- main page
+def _icon_data_uri():
+    if not ICON_PATH.exists():
+        return ""
+    b64 = base64.b64encode(ICON_PATH.read_bytes()).decode("ascii")
+    return f"<img class='dg-header-icon' src='data:image/png;base64,{b64}' alt='Denguide logo' />"
+
+
 def render_header():
     st.markdown(
-        "<div class='dg-header'>"
-        "<h1>Denguide</h1>"
-        "<p>Dengue clinical guideline lookup for Filipino primary care</p>"
-        "<div class='dg-meta-line'>Philippine DOH CPG 2023 (primary) &middot; "
-        "India NCVBDC 2023 (supporting) &middot; AI3 Group 11 research prototype</div>"
-        "</div>",
+        f"<div class='dg-header'>"
+        f"{_icon_data_uri()}"
+        f"<div><h1>Denguide</h1>"
+        f"<p>Dengue clinical guideline lookup for Filipino primary care</p>"
+        f"<div class='dg-meta-line'>Philippine DOH CPG 2023 (primary) &middot; "
+        f"India NCVBDC 2023 (supporting) &middot; AI3 Group 11 research prototype</div>"
+        f"</div></div>",
         unsafe_allow_html=True,
     )
 
