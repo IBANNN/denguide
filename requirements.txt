@@ -1,29 +1,6 @@
-# Retrieval and indexing
-llama-index-core>=0.14.26,<0.15
-llama-index-vector-stores-chroma>=0.7.0,<0.8
-llama-index-embeddings-huggingface>=0.9.0,<0.10
-sentence-transformers>=5.0,<7
-chromadb>=1.5.9,<2
-pymupdf>=2.1,<3
-
-# LLMs (GPU, used on Colab; keep torch unconstrained so Colab keeps its CUDA build)
-torch
-transformers>=4.56,<6     # src/llm.py passes dtype= (older versions only accept torch_dtype=)
-accelerate>=1.15,<2
-bitsandbytes>=0.50,<1
-
-# Evaluation, judge, app
-pandas>=2.2,<4
-numpy>=2.0,<3
-matplotlib>=3.9,<4
-google-genai>=2.12,<4
-streamlit>=1.67,<2
-
-# Tests
-pytest>=8.0,<10
-scikit-learn>=1.5,<2
-# Rubric evaluation (ROUGE, BERTScore, RAGAS)
-rouge-score>=0.1.2,<1
-bert-score>=0.3.13,<1
-ragas>=0.4.4,<1
-langchain-google-genai>=4.0,<5
+streamlit>=1.50.0
+huggingface_hub>=0.28.0
+numpy>=1.26.0
+pillow>=10.0.0
+pyyaml>=6.0
+pandas>=2.2.0

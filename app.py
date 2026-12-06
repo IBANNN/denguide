@@ -15,12 +15,30 @@ import uuid
 from pathlib import Path
 
 import streamlit as st
-import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from src.config import CONFIG, LOGS_DIR, ensure_dirs               # noqa: E402
-from src.index import get_embed_model, load_or_build_2docs_index   # noqa: E402
-from src.rag import DenguideRAG, REFUSAL, build_rag, get_reranker  # noqa: E402
+
+try:
+    import torch
+    from src.index import get_embed_model, load_or_build_2docs_index   # noqa: E402
+    from src.rag import DenguideRAG, REFUSAL, build_rag, get_reranker  # noqa: E402
+    _LOCAL_ML_AVAILABLE = True
+except ImportError:
+    torch = None
+    from src.cloud_rag import CloudDenguideRAG as DenguideRAG, REFUSAL  # noqa: E402
+    _LOCAL_ML_AVAILABLE = False
+
+CLOUD_MODE = (not _LOCAL_ML_AVAILABLE) or (os.environ.get("DENGUIDE_CLOUD_MODE") == "1")
+
+def _get_hf_token():
+    tok = os.environ.get("HF_TOKEN")
+    if not tok:
+        try:
+            tok = st.secrets.get("HF_TOKEN", "")
+        except Exception:
+            tok = ""
+    return tok or ""
 
 ensure_dirs()
 logging.basicConfig(filename=LOGS_DIR / "app.log", level=logging.INFO,
@@ -106,6 +124,9 @@ st.markdown(
 # ---------------------------------------------------------------- cached resources
 @st.cache_resource(show_spinner="Loading the 2-document guideline index (187 chunks)...")
 def get_index():
+    if CLOUD_MODE:
+        from src.cloud_rag import load_cloud_store
+        return load_cloud_store()
     return load_or_build_2docs_index(get_embed_model(device="cpu"))
 
 
@@ -122,7 +143,7 @@ def model_slot():
 def get_llm(name):
     if HF_API_MODE:
         from src.hf_api_llm import HFInferenceLLM
-        return HFInferenceLLM(name)
+        return HFInferenceLLM(name, token=_get_hf_token())
     slot = model_slot()
     if slot["name"] != name:
         from src.llm import LocalLLM, free_gpu
@@ -194,8 +215,8 @@ def show_message(msg, show_tech=False):
 
 
 # ---------------------------------------------------------------- sidebar
-GPU_AVAILABLE = torch.cuda.is_available()
-HF_API_MODE = (not GPU_AVAILABLE) and bool(os.environ.get("HF_TOKEN"))
+GPU_AVAILABLE = bool(torch is not None and torch.cuda.is_available())
+HF_API_MODE = (not GPU_AVAILABLE) and bool(_get_hf_token())
 
 
 def sidebar_section(title, caption=None):
@@ -221,12 +242,16 @@ with st.sidebar:
 
     st.divider()
     sidebar_section("Retrieval settings")
-    use_reranker = st.toggle(
-        "Cross-encoder reranker (BGE-M3)",
-        value=GPU_AVAILABLE,
-        help="Stage 1 top-10 -> BGE-M3 reranker + Adaptive K in [1,2].",
-    )
-    st.caption("Re-scores the top candidates and keeps only the 1-2 most relevant passages.")
+    if CLOUD_MODE:
+        use_reranker = False
+        st.caption("Cloud mode: BGE-M3 dense cosine retrieval over the precomputed 187-chunk index.")
+    else:
+        use_reranker = st.toggle(
+            "Cross-encoder reranker (BGE-M3)",
+            value=GPU_AVAILABLE,
+            help="Stage 1 top-10 -> BGE-M3 reranker + Adaptive K in [1,2].",
+        )
+        st.caption("Re-scores the top candidates and keeps only the 1-2 most relevant passages.")
     show_tech = st.toggle(
         "Show technical details",
         value=False,
@@ -356,12 +381,20 @@ if question is not None:
         reply = {"role": "assistant", "content": "", "sources": [], "sources_title": "Guideline sources"}
         try:
             with st.status("Searching the curated guidelines...", expanded=False) as status:
-                rag = build_rag(
-                    index=get_index(),
-                    use_reranker=use_reranker,
-                    reranker=get_reranker_cached() if use_reranker else None,
-                    source_policy=source_policy,
-                )
+                if CLOUD_MODE:
+                    from src.cloud_rag import CloudDenguideRAG
+                    _chunks, _vecs = get_index()
+                    rag = CloudDenguideRAG(
+                        chunks=_chunks, embeddings=_vecs,
+                        token=_get_hf_token(), source_policy=source_policy,
+                    )
+                else:
+                    rag = build_rag(
+                        index=get_index(),
+                        use_reranker=use_reranker,
+                        reranker=get_reranker_cached() if use_reranker else None,
+                        source_policy=source_policy,
+                    )
                 hits = rag.retrieve(question)
                 used = rag.relevant(hits)
                 status.update(
