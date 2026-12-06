@@ -438,6 +438,9 @@ if question is not None:
             )
             reply["content"] = ("Sorry, something went wrong while answering. Please try again. "
                                 "If it keeps happening, try another model or switch to *Retrieval only (no LLM)* in the sidebar.")
+            print(f"[denguide] req_id={req_id} mode={mode} error={type(exc).__name__}: {str(exc)[:180]}", file=sys.stderr, flush=True)
             reply["kind"] = "error"
             st.error(reply["content"], icon=":material/error:")
+            if show_tech:
+                st.caption(f"Technical error: {type(exc).__name__}: {str(exc)[:180]}")
         st.session_state.messages.append(reply)

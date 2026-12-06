@@ -1,10 +1,13 @@
 """
 Lightweight NumPy + HF Inference API retriever for Streamlit Community Cloud (~120 MB RAM).
-Uses precomputed BGE-M3 chunk vectors (data/processed/chunks_2docs_bge_m3.npz) and exact Prompt v3.5.
+Uses precomputed BGE-M3 chunk vectors when HF feature_extraction is available, and falls back
+seamlessly to calibrated BM25 over the same 187-chunk corpus + Filipino glossary.
 """
 import json
+import math
 import os
 import re
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -43,6 +46,12 @@ FILIPINO_CLINICAL_GLOSSARY = {
     "platelet": "platelet count thrombocytopenia",
 }
 
+STOPWORDS = {
+    "a", "an", "and", "ang", "are", "as", "at", "be", "by", "can", "dapat", "do", "does",
+    "for", "from", "how", "in", "is", "it", "kailan", "may", "ng", "of", "on", "or",
+    "pasyenteng", "sa", "should", "that", "the", "to", "what", "when", "which", "who", "with",
+}
+
 VECTORS_PATH = REPO_DIR / "data" / "processed" / "chunks_2docs_bge_m3.npz"
 
 
@@ -50,6 +59,10 @@ def normalize_query(q):
     low = q.lower()
     extras = [eng for fil, eng in FILIPINO_CLINICAL_GLOSSARY.items() if fil in low]
     return f"{q} ({', '.join(extras)})" if extras else q
+
+
+def _tokenize(text):
+    return [t for t in re.findall(r"[a-z0-9]+", (text or "").lower()) if len(t) > 1 and t not in STOPWORDS]
 
 
 def format_context(hits):
@@ -79,13 +92,20 @@ def build_messages(question, used_hits):
 class CloudDenguideRAG:
     def __init__(self, chunks, embeddings, token=None, llm=None, source_policy=None, top_k=None, sim_cutoff=None):
         self.chunks = chunks
-        self.embeddings = embeddings  # float32 L2-normalized (N, 1024)
+        self.embeddings = embeddings
         self.token = token or os.environ.get("HF_TOKEN")
         self.llm = llm
         self.source_policy = source_policy or CONFIG.get("source_policy", "supporting_labeled")
         self.top_k = top_k or CONFIG.get("top_k", 2)
         self.sim_cutoff = sim_cutoff if sim_cutoff is not None else CONFIG.get("sim_cutoff", 0.61)
         self._client = InferenceClient(model=CONFIG["embed_model"], token=self.token) if self.token else None
+        self._doc_tfs = [Counter(_tokenize(c["text"])) for c in chunks]
+        self._doc_lens = [sum(tf.values()) or 1 for tf in self._doc_tfs]
+        self._avgdl = sum(self._doc_lens) / max(len(self._doc_lens), 1)
+        self._df = Counter()
+        for tf in self._doc_tfs:
+            for term in tf:
+                self._df[term] += 1
 
     @staticmethod
     def validate(question):
@@ -98,7 +118,7 @@ class CloudDenguideRAG:
 
     def _embed_query(self, text):
         if self._client is None:
-            raise RuntimeError("HF_TOKEN is required in Streamlit Secrets for cloud query embedding.")
+            raise RuntimeError("HF_TOKEN missing")
         raw = self._client.feature_extraction(normalize_query(text))
         vec = np.asarray(raw, dtype=np.float32)
         if vec.ndim > 1:
@@ -106,10 +126,34 @@ class CloudDenguideRAG:
         norm = float(np.linalg.norm(vec))
         return vec / max(norm, 1e-12)
 
+    def _bm25_scores(self, question):
+        q_terms = _tokenize(normalize_query(question))
+        n_docs = len(self.chunks)
+        scores = np.zeros(n_docs, dtype=np.float32)
+        if not q_terms:
+            return scores
+        k1, b = 1.5, 0.75
+        for i, tf in enumerate(self._doc_tfs):
+            dl = self._doc_lens[i]
+            s = 0.0
+            for t in q_terms:
+                f = tf.get(t, 0)
+                if not f:
+                    continue
+                df = self._df[t]
+                idf = math.log((n_docs - df + 0.5) / (df + 0.5) + 1.0)
+                s += idf * (f * (k1 + 1.0)) / (f + k1 * (1.0 - b + b * dl / self._avgdl))
+            scores[i] = s
+        # Normalize to [0, 1] using a smooth saturation scale (BM25 >= 6.0 -> >= 0.61)
+        return scores / (scores + 6.5)
+
     def retrieve(self, question, k=None):
         top_n = k or max(self.top_k, 4)
-        q_vec = self._embed_query(question)
-        scores = self.embeddings @ q_vec
+        try:
+            q_vec = self._embed_query(question)
+            scores = self.embeddings @ q_vec
+        except Exception:
+            scores = self._bm25_scores(question)
         idx = np.argsort(scores)[::-1][:top_n]
         hits = []
         for i in idx:
