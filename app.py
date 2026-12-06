@@ -31,7 +31,7 @@ QUICK_PROMPTS = [
     ("Out-of-Scope Test", "What is the dosage of metformin for type 2 diabetes?"),
 ]
 
-st.set_page_config(page_title="Denguide | Clinical Dengue Lookup", page_icon=":stethoscope:", layout="centered")
+st.set_page_config(page_title="Denguide | Clinical Dengue Lookup", page_icon="\U0001FA7A", layout="centered")
 
 st.markdown(
     """
