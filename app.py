@@ -36,31 +36,48 @@ st.set_page_config(page_title="Denguide | Clinical Dengue Lookup", page_icon="\U
 st.markdown(
     """
     <style>
-      .block-container { padding-top: 1.8rem; padding-bottom: 2.5rem; max-width: 820px; }
-      .dg-header {
-        background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
-        color: #ffffff; padding: 1.25rem 1.5rem; border-radius: 14px;
-        margin-bottom: 0.9rem; box-shadow: 0 4px 14px rgba(15, 118, 110, 0.16);
+      /* ===== Denguide design tokens ===== */
+      :root {
+        --dg-primary: #115E59; --dg-accent: #0F766E; --dg-tint: #F0FDFA;
+        --dg-surface: #FFFFFF; --dg-text: #1E293B; --dg-muted: #475569;
+        --dg-border: #E2E8F0; --dg-support: #B45309; --dg-support-tint: #FFFBEB;
+        --dg-radius: 8px;
       }
-      .dg-header h1 { margin: 0; font-size: 1.65rem; font-weight: 700; color: #ffffff; }
-      .dg-header p { margin: 0.25rem 0 0 0; font-size: 0.92rem; color: #ccfbf1; }
+      /* ===== Layout ===== */
+      .block-container { padding-top: 1.5rem; padding-bottom: 2.5rem; max-width: 820px; }
+      /* ===== Header ===== */
+      .dg-header { padding: 0 0 0.75rem 0; border-bottom: 1px solid var(--dg-border); margin-bottom: 0.9rem; }
+      .dg-header h1 { margin: 0; padding: 0; font-size: 1.5rem; font-weight: 700; color: var(--dg-primary); letter-spacing: -0.01em; }
+      .dg-header p { margin: 0.15rem 0 0 0; font-size: 0.95rem; color: var(--dg-text); }
+      .dg-header .dg-meta-line { font-size: 0.82rem; color: var(--dg-muted); margin-top: 0.2rem; }
+      /* ===== Clinical notice ===== */
       .dg-notice {
-        background: #f0fdfa; border-left: 4px solid #0f766e; color: #134e4a;
-        padding: 0.65rem 0.95rem; border-radius: 8px; font-size: 0.86rem; margin-bottom: 1rem;
+        background: var(--dg-surface); border: 1px solid var(--dg-border); border-left: 3px solid var(--dg-accent);
+        border-radius: var(--dg-radius); padding: 0.6rem 0.9rem; font-size: 0.86rem; line-height: 1.5;
+        color: var(--dg-text); margin-bottom: 1.1rem;
       }
-      .dg-badge-primary {
-        display: inline-block; background: #ccfbf1; color: #115e59;
-        font-weight: 600; font-size: 0.76rem; padding: 0.15rem 0.5rem; border-radius: 999px;
+      .dg-notice b, .dg-notice strong { color: var(--dg-primary); }
+      /* ===== Welcome and quick prompts ===== */
+      .dg-welcome h3 { font-size: 1.3rem; font-weight: 650; margin: 0.4rem 0 0.2rem 0; color: var(--dg-text); }
+      .dg-welcome p { font-size: 0.92rem; color: var(--dg-muted); margin: 0 0 0.8rem 0; }
+      .dg-cat { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dg-muted); margin-bottom: 0.35rem; }
+      .dg-cat-support { color: var(--dg-support); }
+      /* ===== Conversation ===== */
+      [data-testid="stChatMessage"] { border-radius: var(--dg-radius); }
+      [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { background: var(--dg-tint); }
+      [data-testid="stChatMessageContent"] p { line-height: 1.6; }
+      /* ===== Legacy source styles (replaced in sources step) ===== */
+      .dg-badge-primary { display: inline-block; background: var(--dg-tint); color: var(--dg-primary); font-weight: 600; font-size: 0.76rem; padding: 0.15rem 0.5rem; border-radius: 6px; }
+      .dg-badge-supporting { display: inline-block; background: var(--dg-support-tint); color: var(--dg-support); font-weight: 600; font-size: 0.76rem; padding: 0.15rem 0.5rem; border-radius: 6px; }
+      .dg-src-card { border: 1px solid var(--dg-border); border-radius: var(--dg-radius); padding: 0.75rem 0.9rem; margin-bottom: 0.6rem; background: var(--dg-surface); }
+      .dg-meta { font-size: 0.8rem; color: var(--dg-muted); margin-top: 0.25rem; }
+      /* ===== Accessibility ===== */
+      button:focus-visible, [role="radio"]:focus-visible, textarea:focus-visible { outline: 2px solid var(--dg-accent); outline-offset: 2px; }
+      /* ===== Responsive ===== */
+      @media (max-width: 640px) {
+        .block-container { padding-left: 1rem; padding-right: 1rem; padding-top: 1rem; }
+        .dg-header h1 { font-size: 1.3rem; }
       }
-      .dg-badge-supporting {
-        display: inline-block; background: #fef3c7; color: #92400e;
-        font-weight: 600; font-size: 0.76rem; padding: 0.15rem 0.5rem; border-radius: 999px;
-      }
-      .dg-src-card {
-        border: 1px solid #e2e8f0; border-radius: 10px; padding: 0.75rem 0.9rem;
-        margin-bottom: 0.6rem; background: #fafafa;
-      }
-      .dg-meta { font-size: 0.8rem; color: #64748b; margin-top: 0.25rem; }
     </style>
     """,
     unsafe_allow_html=True,
