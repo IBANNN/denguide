@@ -156,7 +156,17 @@ def format_citations(text):
 def show_message(msg, show_tech=False):
     avatar = ASSISTANT_AVATAR if msg["role"] == "assistant" else None
     with st.chat_message(msg["role"], avatar=avatar):
-        st.markdown(format_citations(msg["content"]) if msg["role"] == "assistant" else msg["content"])
+        kind = msg.get("kind", "answer") if msg["role"] == "assistant" else "user"
+        if kind == "refusal":
+            st.warning(msg["content"], icon=":material/block:")
+        elif kind == "retrieval_only":
+            st.info(msg["content"], icon=":material/manage_search:")
+        elif kind == "error":
+            st.error(msg["content"], icon=":material/error:")
+        elif kind == "answer":
+            st.markdown(format_citations(msg["content"]))
+        else:
+            st.markdown(msg["content"])
         if msg["role"] == "assistant":
             show_sources(msg.get("sources"), msg.get("sources_title", "Guideline sources"), show_tech)
             if show_tech and msg.get("meta"):
@@ -310,7 +320,7 @@ if question is not None:
         start = time.perf_counter()
         reply = {"role": "assistant", "content": "", "sources": [], "sources_title": "Guideline sources"}
         try:
-            with st.spinner("Searching curated dengue guidelines..."):
+            with st.status("Searching the curated guidelines...", expanded=False) as status:
                 rag = build_rag(
                     index=get_index(),
                     use_reranker=use_reranker,
@@ -319,22 +329,29 @@ if question is not None:
                 )
                 hits = rag.retrieve(question)
                 used = rag.relevant(hits)
+                status.update(
+                    label=f"Found {len(used)} relevant passage(s)" if used else "No passage met the relevance threshold",
+                    state="complete",
+                )
 
             if not used:
                 reply["content"] = REFUSAL
                 reply.update(sources=hits[:2], sources_title="Closest excerpts (not used — below relevance threshold or source policy)")
-                st.markdown(REFUSAL)
+                reply["kind"] = "refusal"
+                st.warning(REFUSAL, icon=":material/block:")
                 outcome = "refused"
             elif mode == RETRIEVAL_ONLY:
-                reply["content"] = "Retrieval-only mode: the most relevant guideline excerpts are shown below."
+                reply["content"] = "Retrieval-only mode: the most relevant guideline excerpts are shown below. Select an answer model in the sidebar for a written answer."
                 reply["sources"] = used
-                st.markdown(reply["content"])
+                reply["kind"] = "retrieval_only"
+                st.info(reply["content"], icon=":material/manage_search:")
                 outcome = "retrieval_only"
             else:
-                with st.spinner(f"Loading {mode}..."):
+                with st.spinner(f"Loading {mode} — the first load can take a few minutes..."):
                     rag.llm = get_llm(mode)
                 reply["content"] = st.write_stream(rag.stream_answer(question, used))
                 reply["sources"] = used
+                reply["kind"] = "answer"
                 outcome = "answered"
 
             latency = time.perf_counter() - start
@@ -353,5 +370,6 @@ if question is not None:
             )
             reply["content"] = ("Sorry, something went wrong while answering. Please try again. "
                                 "If it keeps happening, switch to *Retrieval only (no LLM)* in the sidebar.")
-            st.error(reply["content"])
+            reply["kind"] = "error"
+            st.error(reply["content"], icon=":material/error:")
         st.session_state.messages.append(reply)
