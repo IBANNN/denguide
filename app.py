@@ -31,14 +31,17 @@ except ImportError:
 
 CLOUD_MODE = (not _LOCAL_ML_AVAILABLE) or (os.environ.get("DENGUIDE_CLOUD_MODE") == "1")
 
-def _get_hf_token():
-    tok = os.environ.get("HF_TOKEN")
-    if not tok:
+def _get_secret(key):
+    val = os.environ.get(key)
+    if not val:
         try:
-            tok = st.secrets.get("HF_TOKEN", "")
+            val = st.secrets.get(key, "")
         except Exception:
-            tok = ""
-    return tok or ""
+            val = ""
+    return val or ""
+
+def _get_hf_token():
+    return _get_secret("HF_TOKEN")
 
 ensure_dirs()
 logging.basicConfig(filename=LOGS_DIR / "app.log", level=logging.INFO,
@@ -141,6 +144,9 @@ def model_slot():
 
 
 def get_llm(name):
+    if GROQ_API_MODE:
+        from src.hf_api_llm import GroqLLM
+        return GroqLLM(name, api_key=_get_secret("GROQ_API_KEY"))
     if HF_API_MODE:
         from src.hf_api_llm import HFInferenceLLM
         return HFInferenceLLM(name, token=_get_hf_token())
@@ -216,7 +222,9 @@ def show_message(msg, show_tech=False):
 
 # ---------------------------------------------------------------- sidebar
 GPU_AVAILABLE = bool(torch is not None and torch.cuda.is_available())
-HF_API_MODE = (not GPU_AVAILABLE) and bool(_get_hf_token())
+GROQ_API_MODE = (not GPU_AVAILABLE) and bool(_get_secret("GROQ_API_KEY"))
+HF_API_MODE = (not GPU_AVAILABLE) and (not GROQ_API_MODE) and bool(_get_hf_token())
+CLOUD_LLM_MODE = GROQ_API_MODE or HF_API_MODE
 
 
 def sidebar_section(title, caption=None):
@@ -229,13 +237,14 @@ with st.sidebar:
     sidebar_section(
         "Answer model",
         "GPU detected: local LLM answers available." if GPU_AVAILABLE
-        else ("Cloud LLM active via HF Inference API." if HF_API_MODE
-              else "CPU only: retrieval-only mode recommended."),
+        else ("Cloud LLM active via Groq Free API." if GROQ_API_MODE
+              else ("Cloud LLM active via HF Inference API." if HF_API_MODE
+                    else "CPU only: retrieval-only mode recommended.")),
     )
     mode = st.radio(
         "Answer generator",
         [RETRIEVAL_ONLY] + list(CONFIG["llms"]),
-        index=1 if (GPU_AVAILABLE or HF_API_MODE) else 0,
+        index=(3 if GROQ_API_MODE else (1 if (GPU_AVAILABLE or HF_API_MODE) else 0)),
         label_visibility="collapsed",
         help="Use Retrieval only on CPU laptops for instant demo; select an LLM on GPU.",
     )
@@ -415,7 +424,7 @@ if question is not None:
                 st.info(reply["content"], icon=":material/manage_search:")
                 outcome = "retrieval_only"
             else:
-                with st.spinner(f"Connecting to {mode}..." if HF_API_MODE else f"Loading {mode} — the first load can take a few minutes..."):
+                with st.spinner(f"Connecting to {mode}..." if CLOUD_LLM_MODE else f"Loading {mode} — the first load can take a few minutes..."):
                     rag.llm = get_llm(mode)
                 reply["content"] = st.write_stream(rag.stream_answer(question, used))
                 reply["sources"] = used

@@ -75,3 +75,63 @@ class HFInferenceLLM:
 
     def unload(self):
         return None
+
+
+GROQ_MODEL_MAP = {
+    "Qwen3-8B": "qwen/qwen3-32b",
+    "Gemma 4 26B-A4B": "llama-3.3-70b-versatile",
+    "Llama 3.3 70B": "llama-3.3-70b-versatile",
+}
+
+
+class GroqLLM:
+    """Free-tier OpenAI-compatible streaming client for Groq (no extra SDK required)."""
+
+    def __init__(self, name, api_key=None):
+        self.name = name
+        self.model_id = GROQ_MODEL_MAP.get(name, "llama-3.3-70b-versatile")
+        self.api_key = api_key or os.environ.get("GROQ_API_KEY")
+        if not self.api_key:
+            raise RuntimeError("GROQ_API_KEY is not set in environment or Streamlit Secrets.")
+
+    def stream(self, messages, max_new_tokens=256):
+        import json
+        import requests
+
+        resp = requests.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": self.model_id,
+                "messages": messages,
+                "max_tokens": max_new_tokens,
+                "temperature": 0.01,
+                "stream": True,
+            },
+            stream=True,
+            timeout=60,
+        )
+        resp.raise_for_status()
+
+        def _raw_pieces():
+            for raw_line in resp.iter_lines(decode_unicode=True):
+                if not raw_line or not raw_line.startswith("data: "):
+                    continue
+                payload = raw_line[6:].strip()
+                if payload == "[DONE]":
+                    break
+                data = json.loads(payload)
+                choices = data.get("choices") or []
+                if not choices:
+                    continue
+                content = (choices[0].get("delta") or {}).get("content")
+                if content:
+                    yield content
+
+        yield from strip_think_stream(_raw_pieces())
+
+    def unload(self):
+        return None
