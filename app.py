@@ -73,6 +73,7 @@ st.markdown(
       [data-testid="stChatMessage"] { border-radius: var(--dg-radius); }
       [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { background: var(--dg-tint); }
       [data-testid="stChatMessageContent"] p { line-height: 1.6; }
+      [data-testid="stSidebar"] hr { margin: 0.6rem 0; }
       /* ===== Accessibility ===== */
       button:focus-visible, [role="radio"]:focus-visible, textarea:focus-visible { outline: 2px solid var(--dg-accent); outline-offset: 2px; }
       /* ===== Responsive ===== */
@@ -152,54 +153,86 @@ def format_citations(text):
     return CITATION_RE.sub(lambda m: f":primary[{m.group(0)}]", text or "")
 
 
-def show_message(msg):
+def show_message(msg, show_tech=False):
     avatar = ASSISTANT_AVATAR if msg["role"] == "assistant" else None
     with st.chat_message(msg["role"], avatar=avatar):
         st.markdown(format_citations(msg["content"]) if msg["role"] == "assistant" else msg["content"])
         if msg["role"] == "assistant":
-            show_sources(msg.get("sources"), msg.get("sources_title", "Guideline sources"))
-            if msg.get("meta"):
+            show_sources(msg.get("sources"), msg.get("sources_title", "Guideline sources"), show_tech)
+            if show_tech and msg.get("meta"):
                 st.caption(msg["meta"])
 
 
 # ---------------------------------------------------------------- sidebar
+GPU_AVAILABLE = torch.cuda.is_available()
+
+
+def sidebar_section(title, caption=None):
+    st.markdown(f"**{title}**")
+    if caption:
+        st.caption(caption)
+
+
 with st.sidebar:
-    st.subheader("Model & Mode")
+    sidebar_section(
+        "Answer model",
+        "GPU detected: LLM answers available." if GPU_AVAILABLE
+        else "CPU only: retrieval-only mode recommended.",
+    )
     mode = st.radio(
         "Answer generator",
         [RETRIEVAL_ONLY] + list(CONFIG["llms"]),
-        index=0 if not torch.cuda.is_available() else 1,
+        index=0 if not GPU_AVAILABLE else 1,
+        label_visibility="collapsed",
         help="Use Retrieval only on CPU laptops for instant demo; select an LLM on GPU.",
     )
 
     st.divider()
-    st.subheader("Retrieval & Source Policy")
+    sidebar_section("Retrieval settings")
     use_reranker = st.toggle(
         "Cross-encoder reranker (BGE-M3)",
-        value=torch.cuda.is_available(),
+        value=GPU_AVAILABLE,
         help="Stage 1 top-10 -> BGE-M3 reranker + Adaptive K in [1,2].",
     )
+    st.caption("Re-scores the top candidates and keeps only the 1-2 most relevant passages.")
+    show_tech = st.toggle(
+        "Show technical details",
+        value=False,
+        key="show_tech",
+        help="Show similarity scores, retrieval gate parameters, model name and latency.",
+    )
+
+    st.divider()
+    sidebar_section("Source policy")
     source_policy = st.radio(
         "Supporting-source policy",
         ["supporting_labeled", "primary_required"],
         index=0,
         format_func=lambda x: "Labeled supporting fallback" if x == "supporting_labeled" else "DOH primary required (strict)",
+        label_visibility="collapsed",
         help="Labeled fallback surfaces India NCVBDC with a clear disclaimer; strict mode refuses if no DOH CPG chunk passes.",
+    )
+    st.caption(
+        "Labeled fallback may use India NCVBDC when the DOH CPG has no match, with a disclaimer. "
+        "Strict mode answers only from the DOH CPG."
     )
 
     st.divider()
-    st.subheader("Active Corpus")
+    sidebar_section("Knowledge base")
     st.caption(
-        f"Collection: `{CONFIG['collection_2docs']}` (187 chunks)\n\n"
-        f"- **Primary:** Philippine DOH CPG (May 2023, 151 chunks)\n"
-        f"- **Supporting:** India NCVBDC (2023, 36 chunks)"
+        f"Collection: `{CONFIG['collection_2docs']}` · 187 chunks\n\n"
+        "- **Primary:** Philippine DOH Dengue CPG (May 2023) · 151 chunks\n"
+        "- **Supporting:** India NCVBDC Dengue Guidelines (2023) · 36 chunks"
     )
-    if use_reranker:
-        st.caption(f"Gate: `ce >= {CONFIG['reranker_cutoff']}` · Adaptive K `[1, {CONFIG['top_k']}]` (`sec >= {CONFIG['secondary_reranker_cutoff']}`)")
-    else:
-        st.caption(f"Dense-only: Top-{CONFIG['top_k']} · cosine `>= {CONFIG['sim_cutoff']}`")
+    if show_tech:
+        if use_reranker:
+            st.caption(f"Gate: `ce >= {CONFIG['reranker_cutoff']}` · Adaptive K `[1, {CONFIG['top_k']}]` (`sec >= {CONFIG['secondary_reranker_cutoff']}`)")
+        else:
+            st.caption(f"Dense-only: Top-{CONFIG['top_k']} · cosine `>= {CONFIG['sim_cutoff']}`")
 
-    if st.button("Clear conversation", use_container_width=True):
+    st.divider()
+    sidebar_section("Conversation")
+    if st.button("Clear conversation", width="stretch"):
         st.session_state.messages = []
         st.rerun()
 
@@ -257,7 +290,7 @@ def render_welcome():
 queued_prompt = render_welcome() if not st.session_state.messages else None
 
 for m in st.session_state.messages:
-    show_message(m)
+    show_message(m, show_tech)
 
 typed_question = st.chat_input("Ask a dengue guideline question in English or Taglish...")
 question = queued_prompt or typed_question
@@ -306,8 +339,9 @@ if question is not None:
 
             latency = time.perf_counter() - start
             reply["meta"] = f"{mode} · {'BGE-M3 Reranker' if use_reranker else 'Dense-only'} · {latency:.2f} s"
-            show_sources(reply["sources"], reply["sources_title"])
-            st.caption(reply["meta"])
+            show_sources(reply["sources"], reply["sources_title"], show_tech)
+            if show_tech:
+                st.caption(reply["meta"])
             log.info(
                 "req_id=%s corpus=%s mode=%s reranker=%s policy=%s outcome=%s latency=%.2f",
                 req_id, CONFIG["collection_2docs"], mode, use_reranker, source_policy, outcome, latency,
