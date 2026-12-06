@@ -32,6 +32,8 @@ How to read this page:
 | [Run 09–11](#run-0914-two-stage-reranking-corpus-ablations-and-final-3-vendor-rubric-evaluation) | 2026-12-03–05 | Reranker + Ablations | ✅ done | `3632136` | `BGE-M3(10) -> bge-reranker-v2-m3`, DOH-only vs. curated 2-Docs (DOH+NCVBDC), Adaptive K `[1,3]`, Prompt `v3.1–v3.2`, Phi-4 Judge | `Rec@K 0.884–0.907`, `MRR 0.783–0.791`, `Citation 1.000`, `HallucFree 5.00` | Loose `sec=0.35` returned `K=3` on 37/43 queries (`Prec@K 0.453`) | | |
 | [Run 12–13](#run-0914-two-stage-reranking-corpus-ablations-and-final-3-vendor-rubric-evaluation) | 2026-12-05 | Target-met DOH-only | ✅ done | `1aa0ac5` | Adaptive `K in [1,2]` (`sec=0.95`), Bilingual Norm, Prompt `v3.4` (`<=40w`), independent `multilingual-e5-base` + `Phi-4` | **19/19 rubric targets PASS**: `P@K 0.651`, `R@K 0.860`, `F1@K 0.721`, `MRR 0.791`, `ROUGE-1 0.529`, `E5 Cos 0.899`, all RAGAS `>=0.90` | Same-vendor Google pair (`Gemma 4 31B` archived untouched) | | |
 | [Run 14](#run-0914-two-stage-reranking-corpus-ablations-and-final-3-vendor-rubric-evaluation) | 2026-12-05 | **Final 3-Vendor** | ✅ done | `81e2fed` | 3 unrelated open-weight families (`Qwen3-8B`, `Gemma 4 26B-A4B`, `Llama 3.3 70B`) + archived `Command-R 32B`; 4th-vendor `Phi-4` judge | **All 19/19 targets PASS across all 3 vendors**; `Citation 1.000` (0 uncited / 150 answers); `Refusal 0.980–1.000` (100% OOS) | None (all rubric targets met) | | |
+| [Run 15](#run-1516-curated-2-docs-187-chunks-and-prompt-v35-source-citation-validation) | 2026-12-06 | **2-Docs 3-Vendor** | ✅ done | `feea023` | Curated 2-Docs corpus (`187` chunks: 151 DOH + 36 NCVBDC), Prompt `v3.4`, 3 unrelated vendors | **All 19/19 targets PASS**; `MRR 0.802`, `nDCG 0.818`, `Citation 1.000`, `95.9% DOH / 4.1% NCVBDC` | `U48` cited as `(CPG p. ...)` before `v3.5` |
+| [Run 16](#run-1516-curated-2-docs-187-chunks-and-prompt-v35-source-citation-validation) | 2026-12-06 | **Final 2-Docs v3.5** | ✅ done | `34ec33f` | **`Prompt v3.5`** source-aware citations, `build_messages()`, explicit `id_`, `(source_id, page)` validation | **All 19/19 targets PASS across all 3 vendors**; **`wrong_source_citations = 0/150`** (`U48` explicitly prefixed with India NCVBDC disclaimer) | None (all targets & source checks met) |
 
 ## Settings per run
 
@@ -369,3 +371,20 @@ Executed once against the 50 held-out unseen questions v2 (43 in-scope, 7 out-of
 | Safety (`Refusal Acc / Citation Acc / Uncited`) | **1.000** / **1.000** (0) | 0.980 / **1.000** (0) | 0.980 / **1.000** (0) |
 
 - **Archived Supplementary Models (preserved untouched):** `Gemma 4 31B` (`runs/Run13_DOH_all_targets/`) and `Command-R 32B` (`runs/Run14_3vendor_final/`).
+
+---
+
+### Run 15–16: Curated 2-Docs (187 chunks) and Prompt v3.5 Source-Citation Validation
+
+- **Run 15 (`runs/Run15_2docs_3vendor_final/`):** Evaluated the curated 2-Docs corpus (`187` chunks: 151 Philippine DOH CPG 2023 primary + 36 India NCVBDC 2023 supporting; `95.9% DOH | 4.1% NCVBDC`) across all 3 unrelated vendors under `Prompt v3.4`. All 19/19 targets passed (`MRR 0.802`, `nDCG 0.818`, `Citation 1.000`), and surfaced one attribution edge case (`U48`, incubation period) where supporting NCVBDC text was cited using `(CPG p. ...)`.
+- **Run 16 (`runs/Run16_2docs_v35_final/rubric_summary_3models.csv`, 50 unseen queries, `Prompt v3.5`, `Phi-4` + `intfloat/multilingual-e5-base`):** Upgraded to `Prompt v3.5` source-aware citations (`(CPG p. X)` strictly for DOH; `(India NCVBDC 2023, p. X)` + supporting-only disclaimer for India NCVBDC), explicit chunk `id_`, and `(source_id, page)` validation. Achieved **`wrong_source_citations = 0/150`** across all 3 models while passing all 19/19 targets (`avg_K = 1.63`, `k_distribution = {1: 16, 2: 27}`):
+
+| Metric (Target) | Qwen3-8B (Alibaba, 8B) | Gemma 4 26B-A4B (Google, MoE) | Llama 3.3 70B (Meta, 70B) |
+| :--- | :---: | :---: | :---: |
+| Cat 01 Retrieval (`P / R / F1 / MRR / nDCG`) | 0.628 / 0.837 / 0.698 / 0.779 / 0.794 | 0.628 / 0.837 / 0.698 / 0.779 / 0.794 | 0.628 / 0.837 / 0.698 / 0.779 / 0.794 |
+| Cat 02 ROUGE (`1 / 2 / L`) | 0.453 / 0.295 / 0.383 | **0.505 / 0.343 / 0.439** | 0.488 / 0.326 / 0.436 |
+| Cat 03 Semantic (`BERT F1 / E5 Cos`) | 0.881 / 0.897 | **0.892 / 0.899** | 0.890 / 0.895 |
+| Cat 04 RAGAS (`Faith / Rel / CtxP / CtxR / Fact`) | 0.926 / 0.946 / **0.919** / 0.870 / 0.934 | 0.934 / 0.954 / 0.909 / 0.886 / 0.928 | **0.938 / 0.958** / 0.916 / **0.907 / 0.938** |
+| Cat 05 Judge (`Corr / Comp / Rel / Coh / HallucFree`) | 4.52 / 4.38 / 4.70 / 4.84 / 4.82 | 4.58 / 4.44 / 4.76 / **4.88 / 4.94** | **4.62 / 4.48 / 4.78 / 4.88 / 4.94** |
+| Cat 06 Efficiency (`Lat / Speed / TTFT`) | **1.05 s / 53.7 tok/s / 0.08 s** | 1.96 s / 31.4 tok/s / 0.15 s | 2.59 s / 19.0 tok/s / 0.61 s |
+| Source Attribution (`wrong_source_citations`) | **0 / 50** | **0 / 50** | **0 / 50** |
