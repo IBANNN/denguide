@@ -4,6 +4,7 @@ Denguide web app (Streamlit).
 Run from the project folder:   uv run streamlit run app.py
 Uses the shared build_rag() factory and persistent versioned 2-Docs index (denguide_2docs_v1).
 """
+import html
 import logging
 import sys
 import time
@@ -63,6 +64,10 @@ st.markdown(
       .dg-welcome p { font-size: 0.92rem; color: var(--dg-muted); margin: 0 0 0.8rem 0; }
       .dg-cat { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--dg-muted); margin-bottom: 0.35rem; }
       .dg-cat-support { color: var(--dg-support); }
+      .dg-welcome h3 a, .dg-welcome [data-testid="stHeaderActionElements"] { display: none; }
+      [class*="st-key-qp_"] button { justify-content: flex-start; text-align: left; min-height: 3.4rem; border-color: var(--dg-border); }
+      [class*="st-key-qp_"] button p { text-align: left; font-size: 0.92rem; line-height: 1.4; }
+      [class*="st-key-qp_"] button:hover { border-color: var(--dg-accent); color: var(--dg-primary); }
       /* ===== Conversation ===== */
       [data-testid="stChatMessage"] { border-radius: var(--dg-radius); }
       [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { background: var(--dg-tint); }
@@ -218,14 +223,27 @@ render_notice()
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-queued_prompt = None
-if not st.session_state.messages:
-    st.markdown("##### Try an example clinical question")
-    cols = st.columns(2)
+def render_welcome():
+    """Empty-chat welcome with four labeled quick-prompt cards. Returns the selected question or None."""
+    st.markdown(
+        "<div class='dg-welcome'><h3>What would you like to look up?</h3>"
+        "<p>Ask about diagnosis, warning signs, admission, fluids, or prevention "
+        "&mdash; in English or Filipino/Taglish. Or start with an example:</p></div>",
+        unsafe_allow_html=True,
+    )
+    selected = None
+    cols = st.columns(2, gap="small")
     for idx, (tag, qtext) in enumerate(QUICK_PROMPTS):
+        cat_cls = "dg-cat dg-cat-support" if tag.startswith("Supporting") else "dg-cat"
         with cols[idx % 2]:
-            if st.button(f"{tag}\n\n{qtext}", key=f"qp_{idx}", use_container_width=True):
-                queued_prompt = qtext
+            with st.container(border=True):
+                st.markdown(f"<div class='{cat_cls}'>{html.escape(tag)}</div>", unsafe_allow_html=True)
+                if st.button(qtext, key=f"qp_{idx}", width="stretch"):
+                    selected = qtext
+    return selected
+
+
+queued_prompt = render_welcome() if not st.session_state.messages else None
 
 for m in st.session_state.messages:
     show_message(m)
