@@ -17,3 +17,4 @@ venv/
 .env
 *.key
 .streamlit/secrets.toml
+outputs/chroma_db_*/
