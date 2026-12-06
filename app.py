@@ -6,6 +6,7 @@ Uses the shared build_rag() factory and persistent versioned 2-Docs index (dengu
 """
 import html
 import logging
+import re
 import sys
 import time
 import uuid
@@ -142,9 +143,19 @@ def show_sources(hits, title):
             st.caption(snippet)
 
 
+ASSISTANT_AVATAR = ":material/medical_services:"
+CITATION_RE = re.compile(r"\((?:CPG|India NCVBDC 2023)[^()]*?pp?\.\s*[^()]+\)")
+
+
+def format_citations(text):
+    """Display-only: color inline guideline citations teal. Stored answer text is unchanged."""
+    return CITATION_RE.sub(lambda m: f":primary[{m.group(0)}]", text or "")
+
+
 def show_message(msg):
-    with st.chat_message(msg["role"]):
-        st.markdown(msg["content"])
+    avatar = ASSISTANT_AVATAR if msg["role"] == "assistant" else None
+    with st.chat_message(msg["role"], avatar=avatar):
+        st.markdown(format_citations(msg["content"]) if msg["role"] == "assistant" else msg["content"])
         if msg["role"] == "assistant":
             show_sources(msg.get("sources"), msg.get("sources_title", "Retrieved Sources"))
             if msg.get("meta"):
@@ -248,7 +259,7 @@ queued_prompt = render_welcome() if not st.session_state.messages else None
 for m in st.session_state.messages:
     show_message(m)
 
-typed_question = st.chat_input("Ask in English or Filipino/Taglish about dengue diagnosis, admission, fluids, or prevention...")
+typed_question = st.chat_input("Ask a dengue guideline question in English or Taglish...")
 question = queued_prompt or typed_question
 
 if question is not None:
@@ -262,7 +273,7 @@ if question is not None:
     st.session_state.messages.append(user_msg)
     show_message(user_msg)
 
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
         start = time.perf_counter()
         reply = {"role": "assistant", "content": "", "sources": [], "sources_title": "Retrieved Sources"}
         try:
