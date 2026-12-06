@@ -78,34 +78,61 @@ class HFInferenceLLM:
 
 
 GROQ_MODEL_MAP = {
-    "Qwen3-8B": "qwen/qwen3-32b",
-    "Gemma 4 26B-A4B": "llama-3.3-70b-versatile",
-    "Llama 3.3 70B": "llama-3.3-70b-versatile",
+    "Qwen3-8B": ("qwen/qwen3-32b", "qwen"),
+    "Gemma 4 26B-A4B": ("gemma2-9b-it", "gemma"),
+    "Llama 3.3 70B": ("llama-3.3-70b-versatile", "llama"),
 }
+_GROQ_LIVE_CACHE = {}
+_NON_CHAT_TOKENS = ("whisper", "tts", "guard", "embed", "playai", "orpheus", "vision", "audio", "prompt-guard")
 
 
 class GroqLLM:
-    """Free-tier OpenAI-compatible streaming client for Groq (no extra SDK required)."""
+    """Free-tier OpenAI-compatible streaming client for Groq with live model auto-discovery."""
 
     def __init__(self, name, api_key=None):
         self.name = name
-        self.model_id = GROQ_MODEL_MAP.get(name, "llama-3.3-70b-versatile")
+        self.default_id, self.family = GROQ_MODEL_MAP.get(name, ("llama-3.3-70b-versatile", "llama"))
         self.api_key = api_key or os.environ.get("GROQ_API_KEY")
         if not self.api_key:
             raise RuntimeError("GROQ_API_KEY is not set in environment or Streamlit Secrets.")
 
-    def stream(self, messages, max_new_tokens=256):
-        import json
+    def _headers(self):
+        return {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+        }
+
+    def _resolve_live_model(self):
         import requests
 
-        resp = requests.post(
+        if self.name in _GROQ_LIVE_CACHE:
+            return _GROQ_LIVE_CACHE[self.name]
+        r = requests.get("https://api.groq.com/openai/v1/models", headers=self._headers(), timeout=20)
+        r.raise_for_status()
+        ids = [
+            m["id"] for m in (r.json().get("data") or [])
+            if m.get("id") and not any(tok in m["id"].lower() for tok in _NON_CHAT_TOKENS)
+        ]
+        if not ids:
+            raise RuntimeError("No active chat models returned by Groq /openai/v1/models.")
+        if self.default_id in ids:
+            chosen = self.default_id
+        else:
+            fam_matches = [m for m in ids if self.family in m.lower()]
+            pool = fam_matches or [m for m in ids if "llama" in m.lower()] or ids
+            # Prefer larger / versatile / instruct models
+            chosen = next((m for m in pool if any(k in m.lower() for k in ("70b", "32b", "27b", "versatile", "instant"))), pool[0])
+        _GROQ_LIVE_CACHE[self.name] = chosen
+        return chosen
+
+    def _post_stream(self, model_id, messages, max_new_tokens):
+        import requests
+
+        return requests.post(
             "https://api.groq.com/openai/v1/chat/completions",
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-            },
+            headers=self._headers(),
             json={
-                "model": self.model_id,
+                "model": model_id,
                 "messages": messages,
                 "max_tokens": max_new_tokens,
                 "temperature": 0.01,
@@ -114,7 +141,18 @@ class GroqLLM:
             stream=True,
             timeout=60,
         )
-        resp.raise_for_status()
+
+    def stream(self, messages, max_new_tokens=256):
+        import json
+
+        model_id = _GROQ_LIVE_CACHE.get(self.name) or self._resolve_live_model()
+        resp = self._post_stream(model_id, messages, max_new_tokens)
+        if resp.status_code in (400, 404):
+            _GROQ_LIVE_CACHE.pop(self.name, None)
+            model_id = self._resolve_live_model()
+            resp = self._post_stream(model_id, messages, max_new_tokens)
+        if not resp.ok:
+            raise RuntimeError(f"Groq HTTP {resp.status_code} ({model_id}): {resp.text[:180]}")
 
         def _raw_pieces():
             for raw_line in resp.iter_lines(decode_unicode=True):
