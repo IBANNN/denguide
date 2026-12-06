@@ -50,6 +50,7 @@ st.markdown(
       .dg-header h1 { margin: 0; padding: 0; font-size: 1.5rem; font-weight: 700; color: var(--dg-primary); letter-spacing: -0.01em; }
       .dg-header p { margin: 0.15rem 0 0 0; font-size: 0.95rem; color: var(--dg-text); }
       .dg-header .dg-meta-line { font-size: 0.82rem; color: var(--dg-muted); margin-top: 0.2rem; }
+      .dg-header h1 a, .dg-header [data-testid="stHeaderActionElements"] { display: none; }
       /* ===== Clinical notice ===== */
       .dg-notice {
         background: var(--dg-surface); border: 1px solid var(--dg-border); border-left: 3px solid var(--dg-accent);
@@ -188,21 +189,31 @@ with st.sidebar:
 
 
 # ---------------------------------------------------------------- main page
-st.markdown(
-    "<div class='dg-header'>"
-    "<h1>Denguide</h1>"
-    "<p>Primary-Care Dengue Clinical Practice Guideline Assistant &middot; AI3 Group 11</p>"
-    "</div>",
-    unsafe_allow_html=True,
-)
-st.markdown(
-    "<div class='dg-notice'>"
-    "<b>Research prototype for health professionals.</b> Grounded on the Philippine DOH Dengue CPG (May 2023, primary) "
-    "and India NCVBDC (2023, supporting). Does not replace clinical judgment. "
-    "<b>Do not enter patient names or personal identifiers.</b>"
-    "</div>",
-    unsafe_allow_html=True,
-)
+def render_header():
+    st.markdown(
+        "<div class='dg-header'>"
+        "<h1>Denguide</h1>"
+        "<p>Dengue clinical guideline lookup for Filipino primary care</p>"
+        "<div class='dg-meta-line'>Philippine DOH CPG 2023 (primary) &middot; "
+        "India NCVBDC 2023 (supporting) &middot; AI3 Group 11 research prototype</div>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+
+def render_notice():
+    st.markdown(
+        "<div class='dg-notice' role='note'>"
+        "<b>Research prototype for health professionals.</b> Answers are drawn only from the "
+        "curated dengue guidelines and do not replace clinical judgment.<br>"
+        "<strong>Do not enter patient names or personal identifiers.</strong>"
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+
+render_header()
+render_notice()
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
