@@ -73,11 +73,6 @@ st.markdown(
       [data-testid="stChatMessage"] { border-radius: var(--dg-radius); }
       [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { background: var(--dg-tint); }
       [data-testid="stChatMessageContent"] p { line-height: 1.6; }
-      /* ===== Legacy source styles (replaced in sources step) ===== */
-      .dg-badge-primary { display: inline-block; background: var(--dg-tint); color: var(--dg-primary); font-weight: 600; font-size: 0.76rem; padding: 0.15rem 0.5rem; border-radius: 6px; }
-      .dg-badge-supporting { display: inline-block; background: var(--dg-support-tint); color: var(--dg-support); font-weight: 600; font-size: 0.76rem; padding: 0.15rem 0.5rem; border-radius: 6px; }
-      .dg-src-card { border: 1px solid var(--dg-border); border-radius: var(--dg-radius); padding: 0.75rem 0.9rem; margin-bottom: 0.6rem; background: var(--dg-surface); }
-      .dg-meta { font-size: 0.8rem; color: var(--dg-muted); margin-top: 0.25rem; }
       /* ===== Accessibility ===== */
       button:focus-visible, [role="radio"]:focus-visible, textarea:focus-visible { outline: 2px solid var(--dg-accent); outline-offset: 2px; }
       /* ===== Responsive ===== */
@@ -121,26 +116,31 @@ def get_llm(name):
 
 
 # ---------------------------------------------------------------- display helpers
-def show_sources(hits, title):
+def show_sources(hits, title, show_tech=False):
+    """Numbered guideline evidence. Native Streamlit only (no raw HTML), so metadata and text are escaped."""
     if not hits:
         return
     with st.expander(f"{title} ({len(hits)})", expanded=False):
-        for h in hits:
-            src = h.get("source_doc", "DOH CPG 2023")
-            role = h.get("source_role", "primary").lower()
-            juris = h.get("jurisdiction", "Philippines")
+        for i, h in enumerate(hits, 1):
+            primary = str(h.get("source_role", "primary")).lower() == "primary"
+            src = str(h.get("source_doc", "DOH CPG 2023"))
+            juris = str(h.get("jurisdiction", "Philippines"))
             pages = str(h.get("pages", "")).replace(",", ", ")
-            badge_cls = "dg-badge-primary" if role == "primary" else "dg-badge-supporting"
-            badge_lbl = f"{role.upper()} · {src}"
-            snippet = h["text"][:900] + ("..." if len(h["text"]) > 900 else "")
-            st.markdown(
-                f"<div class='dg-src-card'>"
-                f"<span class='{badge_cls}'>{badge_lbl}</span> "
-                f"<span class='dg-meta'>&nbsp;{juris} &middot; <b>p. {pages}</b> &middot; score {h['score']:.2f}</span>"
-                f"</div>",
-                unsafe_allow_html=True,
-            )
-            st.caption(snippet)
+            page_lbl = "pp." if "," in pages else "p."
+            with st.container(border=True):
+                st.badge(
+                    f"{i}. {'Primary' if primary else 'Supporting'} · {src}",
+                    icon=":material/verified:" if primary else ":material/info:",
+                    color="primary" if primary else "orange",
+                )
+                meta = f"{juris} · printed {page_lbl} {pages}"
+                if show_tech and h.get("score") is not None:
+                    meta += f" · rerank/similarity score {float(h['score']):.2f}"
+                st.caption(meta)
+                if not primary:
+                    st.caption("Supporting reference — not Philippine DOH guidance.")
+                text = str(h.get("text", ""))
+                st.markdown(text[:600] + ("..." if len(text) > 600 else ""))
 
 
 ASSISTANT_AVATAR = ":material/medical_services:"
@@ -157,7 +157,7 @@ def show_message(msg):
     with st.chat_message(msg["role"], avatar=avatar):
         st.markdown(format_citations(msg["content"]) if msg["role"] == "assistant" else msg["content"])
         if msg["role"] == "assistant":
-            show_sources(msg.get("sources"), msg.get("sources_title", "Retrieved Sources"))
+            show_sources(msg.get("sources"), msg.get("sources_title", "Guideline sources"))
             if msg.get("meta"):
                 st.caption(msg["meta"])
 
@@ -275,7 +275,7 @@ if question is not None:
 
     with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
         start = time.perf_counter()
-        reply = {"role": "assistant", "content": "", "sources": [], "sources_title": "Retrieved Sources"}
+        reply = {"role": "assistant", "content": "", "sources": [], "sources_title": "Guideline sources"}
         try:
             with st.spinner("Searching curated dengue guidelines..."):
                 rag = build_rag(
@@ -289,7 +289,7 @@ if question is not None:
 
             if not used:
                 reply["content"] = REFUSAL
-                reply.update(sources=hits[:2], sources_title="Closest excerpts (below cutoff / policy)")
+                reply.update(sources=hits[:2], sources_title="Closest excerpts (not used — below relevance threshold or source policy)")
                 st.markdown(REFUSAL)
                 outcome = "refused"
             elif mode == RETRIEVAL_ONLY:
