@@ -1,0 +1,3 @@
+split,cutoff_dev_tuned,gate_acc,in_scope_passed,oos_refused,pct_DOH_CPG_2023,pct_WHO_SEARO_1999,pct_WHO_WPRO_2013,pct_WHO_TDR_2016
+dev_40,0.5917,0.9,27/29,9/11,85.6,6.2,5.6,2.5
+unseen_50,0.5917,0.88,39/43,5/7,88.5,6.0,5.5,0.0
