@@ -82,3 +82,14 @@ stress_v2 by question type:
 - Generation + scoring on a G4/A100 for `run18` vs `run16` on stress_v2, to measure LLM-level refusal of the 6 OOS
   questions that pass the gate, and answer quality on the newly admitted Taglish questions.
 - Protect medical terms during translation (Run 19 candidate), chosen on dev only.
+
+## Streamlit app (local / GPU mode)
+
+`app.py` on this branch uses the Run 18 pipeline when the reranker toggle is on (`src/rag_run18.py`:
+translated-query "max" retrieval, K 5 / sec 0.95 / gate 0.12, Prompt v4); dense-only mode still uses
+`src/rag.py`. With technical details on, the answer footer shows the English search query used.
+Tests: `tests/test_run18.py` (6 new tests; full suite 22 passed on CPU).
+
+The Streamlit Cloud deployment (`deploy/streamlit-cloud`) was **not** changed. It ranks with dense BGE-M3
+cosine (no reranker), and on dev v3 translation did not help that path (hit@2 0.79 with translation vs 0.82
+without; tuned cutoff 0.60 vs current 0.61), so by the dev-only rule it keeps its current retrieval.

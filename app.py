@@ -2,7 +2,7 @@
 Denguide web app (Streamlit).
 
 Run from the project folder:   uv run streamlit run app.py
-Uses the shared build_rag() factory and persistent versioned 2-Docs index (denguide_2docs_v1).
+Reranker mode uses the Run 18 pipeline (src/rag_run18.py); dense-only mode uses build_rag(). Index: denguide_2docs_v1.
 """
 import base64
 import html
@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from src.config import CONFIG, LOGS_DIR, ensure_dirs               # noqa: E402
 from src.index import get_embed_model, load_or_build_2docs_index   # noqa: E402
 from src.rag import DenguideRAG, REFUSAL, build_rag, get_reranker  # noqa: E402
+from src.rag_run18 import RUN18_SETTINGS, MarianTranslator, build_rag_run18  # noqa: E402
 
 ensure_dirs()
 logging.basicConfig(filename=LOGS_DIR / "app.log", level=logging.INFO,
@@ -111,6 +112,11 @@ def get_index():
 @st.cache_resource(show_spinner="Loading BGE-M3 cross-encoder reranker...")
 def get_reranker_cached():
     return get_reranker()
+
+
+@st.cache_resource(show_spinner="Loading the Tagalog-to-English query translator...")
+def get_translator_cached():
+    return MarianTranslator()
 
 
 @st.cache_resource
@@ -218,9 +224,9 @@ with st.sidebar:
     use_reranker = st.toggle(
         "Cross-encoder reranker (BGE-M3)",
         value=GPU_AVAILABLE,
-        help="Stage 1 top-10 -> BGE-M3 reranker + Adaptive K in [1,2].",
+        help="Run 18 pipeline: Filipino/Taglish questions are also searched in English; top-10 -> BGE-M3 reranker, up to 5 passages.",
     )
-    st.caption("Re-scores the top candidates and keeps only the 1-2 most relevant passages.")
+    st.caption("Re-scores the top candidates and keeps the most relevant passages. Filipino/Taglish questions are translated for search only.")
     show_tech = st.toggle(
         "Show technical details",
         value=False,
@@ -252,7 +258,7 @@ with st.sidebar:
     )
     if show_tech:
         if use_reranker:
-            st.caption(f"Gate: `ce >= {CONFIG['reranker_cutoff']}` · Adaptive K `[1, {CONFIG['top_k']}]` (`sec >= {CONFIG['secondary_reranker_cutoff']}`)")
+            st.caption(f"Run 18 · gate `ce >= {RUN18_SETTINGS['gate']}` · K `[1, {RUN18_SETTINGS['top_k']}]` (`sec >= {RUN18_SETTINGS['secondary_cutoff']}`) · query mode `max` (original + translated) · Prompt v4")
         else:
             st.caption(f"Dense-only: Top-{CONFIG['top_k']} · cosine `>= {CONFIG['sim_cutoff']}`")
 
@@ -350,12 +356,19 @@ if question is not None:
         reply = {"role": "assistant", "content": "", "sources": [], "sources_title": "Guideline sources"}
         try:
             with st.status("Searching the curated guidelines...", expanded=False) as status:
-                rag = build_rag(
-                    index=get_index(),
-                    use_reranker=use_reranker,
-                    reranker=get_reranker_cached() if use_reranker else None,
-                    source_policy=source_policy,
-                )
+                if use_reranker:
+                    rag = build_rag_run18(
+                        index=get_index(),
+                        reranker=get_reranker_cached(),
+                        translator=get_translator_cached(),
+                        source_policy=source_policy,
+                    )
+                else:
+                    rag = build_rag(
+                        index=get_index(),
+                        use_reranker=False,
+                        source_policy=source_policy,
+                    )
                 hits = rag.retrieve(question)
                 used = rag.relevant(hits)
                 status.update(
@@ -384,7 +397,9 @@ if question is not None:
                 outcome = "answered"
 
             latency = time.perf_counter() - start
-            reply["meta"] = f"{mode} · {'BGE-M3 Reranker' if use_reranker else 'Dense-only'} · {latency:.2f} s"
+            reply["meta"] = f"{mode} · {'Run 18 reranker' if use_reranker else 'Dense-only'} · {latency:.2f} s"
+            if use_reranker and getattr(rag, "last_retrieval_query", None) not in (None, question):
+                reply["meta"] += f" · searched as: “{rag.last_retrieval_query}”"
             show_sources(reply["sources"], reply["sources_title"], show_tech)
             if show_tech:
                 st.caption(reply["meta"])
