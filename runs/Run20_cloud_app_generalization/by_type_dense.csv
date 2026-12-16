@@ -1,0 +1,20 @@
+set,type,n,hit_rate,reaching_llm
+dev_v3 (tuned on),recommendation,11,0.909,1.0
+dev_v3 (tuned on),numeric_table,6,0.667,1.0
+dev_v3 (tuned on),herbal,3,1.0,1.0
+dev_v3 (tuned on),prevention,2,0.5,1.0
+dev_v3 (tuned on),taglish,8,0.75,1.0
+dev_v3 (tuned on),supporting,3,1.0,1.0
+unseen_old (leaky),recommendation,19,0.737,0.895
+unseen_old (leaky),numeric,10,0.9,0.9
+unseen_old (leaky),prevention_herbal,8,0.5,0.875
+unseen_old (leaky),taglish,6,0.167,1.0
+stress_v1.1 (fresh),new_detail,29,0.69,0.828
+stress_v1.1 (fresh),supporting,6,0.667,0.667
+stress_v1.1 (fresh),taglish,10,0.4,0.7
+stress_v1.1 (fresh),rephrase,4,0.5,1.0
+stress_v2 (fresh),new_detail,20,0.6,0.75
+stress_v2 (fresh),supporting,6,0.667,0.833
+stress_v2 (fresh),taglish,16,0.375,0.562
+stress_v2 (fresh),rephrase,4,0.5,0.75
+stress_v3_taglish (fresh),taglish,24,0.25,0.708

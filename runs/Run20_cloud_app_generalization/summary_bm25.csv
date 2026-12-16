@@ -1,0 +1,6 @@
+set,n_in,n_oos,hit_rate,in_scope_reaching_llm,right_chunk_in_top4_ignoring_gate,oos_refused
+dev_v3 (tuned on),33,7,0.515,0.788,0.818,0.857
+unseen_old (leaky),43,7,0.674,0.86,0.884,0.429
+stress_v1.1 (fresh),49,7,0.408,0.612,0.776,0.571
+stress_v2 (fresh),46,8,0.435,0.609,0.739,1.0
+stress_v3_taglish (fresh),24,8,0.125,0.333,0.458,1.0
