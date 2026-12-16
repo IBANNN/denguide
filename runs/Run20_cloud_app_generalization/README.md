@@ -43,8 +43,9 @@ On dev, Taglish scores 0.75; on fresh Taglish it is 0.25-0.40.
 3. **Out-of-scope refusal is inconsistent** (0.38 on stress_v2, 0.86-0.88 elsewhere): a single cosine cutoff cannot
    separate in-scope from out-of-scope well.
 4. **The BM25 fallback is much worse** on everything. If the HF Inference API is rate-limited, users get it silently.
-5. Compared with the local reranker app on the same fresh sets (Run 18/19 READMEs), the cloud app is similar on
-   English and worst on Taglish recall-at-gate.
+5. Compared with the local reranker app on the same fresh sets: on English-heavy sets the cloud app is worse than
+   Run 16 (stress_v1 0.61 vs 0.71, stress_v2 0.52 vs 0.63). On fresh Taglish it beats Run 16 (0.25 vs 0.17) but is
+   below Run 18 (0.33) and Run 19 (0.42).
 
 ## Suggested next step (not done here; would need a new tune/test split)
 
