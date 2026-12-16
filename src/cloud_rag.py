@@ -251,13 +251,16 @@ class CloudDenguideRAG:
 
     def needs_rewrite(self, hits):
         """
-        Rewrite only when the reranker is not already sure about the original question. This saves
-        one model request per clear question (Groq's free tier allows about 100 requests a day).
-        Without a reranker there is no reliable confidence signal, so always rewrite.
+        Should the answer model restate the question before the search?
+        rewrite_skip_score None (default): always. The reranker is overconfident on messy wording:
+        it scored 0.97 to 0.99 on short or casual dev questions whose right page ranked 3rd to 7th.
+        rewrite_skip_score a number: only when the best DOH piece scores below it. DOH pieces
+        decide, since DOH answers come first. Without a reranker there is no confidence signal.
         """
-        if not hits or not hits[0].get("reranked"):
+        skip = CONFIG.get("rewrite_skip_score")
+        if skip is None or not hits or not hits[0].get("reranked"):
             return True
-        return max(h["score"] for h in hits) < CONFIG.get("rewrite_skip_score", 0.95)
+        return max((h["score"] for h in hits if _is_primary(h)), default=0.0) < skip
 
     def relevant(self, hits):
         """

@@ -1,6 +1,17 @@
-# Run 17: query understanding (dev set)
+# Run 21: cloud app query understanding (dev set)
 
 Status: done for both dev sets (clean and messy, before and after). The unseen set is not used.
+
+Branch `fix/query-understanding`, built on `deploy/streamlit-cloud` (`5789b1d`). Code state of this run: commit `0df18ca`.
+Scripts: `scripts/run21_cloud_app/`. Notebook: `notebooks/Denguide_RAG_Group11_Run21_CloudAppQueryUnderstanding.ipynb`.
+Runs 17 to 20 are on branches `run17` to `run20`. This run follows them. Run 22 builds on this run.
+
+## How this relates to Runs 17 to 20
+
+- Run 20 scored the live cloud app's retrieval on fresh held-out sets. It found weak generalization: hit rate 0.52 to 0.61 on fresh English-heavy sets and 0.25 on fresh Taglish. The right chunk was often in the top 4, but `top_k 2` and the 0.61 cutoff dropped it. The BM25 fallback was worse still (hit rate 0.41 to 0.44 English, 0.13 Taglish). Users get that fallback today, since the HF embedding call returns HTTP 402.
+- This run changes that path in the cloud app. The Run 16 reranker runs on CPU, Adaptive K replaces the fixed cutoff, and the answer model restates messy questions. Run 19 also found an LLM rewrite beats machine translation for Taglish.
+- Run 18 relabelled dev d13, d33, d38 and d39 as in scope (India supporting), in `eval/dev/dev_questions_v3.csv`. This run uses the original `eval/dev/dev_questions.csv`, so those four count as out of scope here. After the fix, the app answers d13, d33 and d38 with labeled India guidance and refuses d39. This run scores all four as correct DOH refusals. Under dev v3, d39 would count as a wrong refusal.
+- The messy set rewords dev questions. It is not a fresh held-out set. The fresh tests are the stress sets of Runs 17 to 19 (on branches `run18` and later). Run 22 should be scored on them, as Run 20 did for the live app.
 
 ## Why
 
@@ -87,4 +98,4 @@ Below target and why:
 
 ## Reproduce
 
-Open `notebooks/Denguide_Run17_Query_Understanding.ipynb`. With `SPEND_NEW_REQUESTS = False` it rebuilds every table and figure from `work/` and spends no requests. The scripts are in `scripts/run17/`.
+Open `notebooks/Denguide_RAG_Group11_Run21_CloudAppQueryUnderstanding.ipynb`. With `SPEND_NEW_REQUESTS = False` it rebuilds every table and figure from `work/` and spends no requests. The scripts are in `scripts/run21_cloud_app/`. To regenerate the answer rows from scratch, check out commit `0df18ca` (the restate rule changed in Run 22).

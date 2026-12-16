@@ -415,20 +415,23 @@ if question is not None:
                         reranker=get_reranker_cached() if use_reranker else None,
                         source_policy=source_policy,
                     )
-                hits = rag.retrieve(question)
-                # Query understanding: when the search is not already sure, the answer model
-                # restates a messy question (typos, jumbled order, Taglish, follow-ups) and
-                # the search runs again with both wordings.
-                search_query = None
-                needs = rag.needs_rewrite(hits) if hasattr(rag, "needs_rewrite") else True
-                if mode != RETRIEVAL_ONLY and CONFIG.get("query_rewrite", True) and needs:
+                # Query understanding: the answer model restates a messy question (typos, jumbled
+                # order, Taglish, follow-ups) in clinical English, then one search runs with both
+                # wordings. With rewrite_skip_score set, a first search decides whether to restate.
+                hits, search_query = None, None
+                restate = mode != RETRIEVAL_ONLY and CONFIG.get("query_rewrite", True)
+                if restate and CONFIG.get("rewrite_skip_score") is not None and hasattr(rag, "needs_rewrite"):
+                    hits = rag.retrieve(question)
+                    restate = rag.needs_rewrite(hits)
+                if restate:
                     status.update(label="Understanding the question...")
                     rag.llm = get_llm(mode)
                     earlier = [m["content"] for m in st.session_state.messages[:-1] if m.get("role") == "user"]
                     search_query = rewrite_question(rag.llm, question, history=earlier)
                     if search_query:
-                        status.update(label="Searching again with the restated question...")
-                        hits = rag.retrieve(question, search_query=search_query)
+                        status.update(label="Searching with the restated question...")
+                if hits is None or search_query:
+                    hits = rag.retrieve(question, search_query=search_query)
                 used = rag.relevant(hits)
                 mode_note = " (keyword search)" if getattr(rag, "last_mode", None) == "keyword" else ""
                 status.update(

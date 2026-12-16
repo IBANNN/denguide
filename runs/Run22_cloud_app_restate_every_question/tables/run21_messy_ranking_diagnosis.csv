@@ -1,0 +1,34 @@
+id,style,rw,top,gold_rank,gold_ce,used_pages,fl,gold,q
+m01a,typo,False,0.999,1,0.999,"['26', '40']","[True, False]",26,is ns1 rapid tst recomended for suspected dengu?
+m01b,jumbled,False,0.997,1,0.997,"['26', '28']","[True, False]",26,suspected dengue patient NS1 rapid test ok to use or not
+m02a,short,False,0.999,1,0.999,"['26,27', '28,29']","[True, False]",26;31,ns1 rdt sensitivity specificity
+m02b,casual,False,0.966,1,0.966,"['26,27']",[True],26;31,how accurate is the NS1 quick test? like sensitivity n specificity
+m03a,jumbled,True,1.0,1,1.0,"['40', '43,44']","[True, False]",40,patient came 6 days after fever started what rapid test should i use
+m03b,taglish,True,0.986,3,0.982,"['33,34', '26']","[False, False]",40,anong test gagamitin kung 1 week na yung lagnat bago nagpacheck up
+m04a,casual,True,0.998,1,0.998,"['52', '52,53']","[True, True]",52,when do i need to admit someone with dengue
+m04b,short,False,0.938,2,0.834,"['59,60']",[False],52,dengue warning signs for hospital admission?
+m05a,typo,False,0.991,1,0.991,"['64,65', '64']","[True, True]",64,daily cbc for outpatiens with dengeu needed?
+m05b,jumbled,False,0.994,1,0.994,"['64,65', '66']","[True, False]",64,outpatient dengue CBC every day or not
+m06a,casual,True,1.0,1,1.0,"['71', '74']","[True, False]",71,can i just give oral rehydration salts to a probable dengue pt
+m06b,taglish,False,0.975,1,0.975,['71'],[True],71,pwede ba ORS lang sa may probable dengue
+m07a,casual,False,0.967,1,0.967,['79'],[True],79,should i give ppi so dengue patient wont bleed in the stomach
+m07b,jumbled,False,0.982,1,0.982,"['79', '79']","[True, True]",79,GI bleeding prevention dengue acid suppressant yes or no
+m08a,typo,True,1.0,2,1.0,"['92', '90']","[False, True]",90,tawatawa for dengue reccomended?
+m08b,casual,False,0.984,2,0.974,"['96', '90']","[False, True]",90,is euphorbia hirta good for confirmed dengue
+m09a,jumbled,False,0.994,1,0.994,"['102', '105,106']","[True, False]",102,DEET vs plant based mosquito repellent which is better for dengue prev
+m09b,taglish,True,1.0,1,1.0,"['102', '103']","[True, False]",102,mas ok ba natural na mosquito repellent kesa DEET
+m10a,short,False,0.999,1,0.999,"['27,28', '5']","[True, False]",27,dengue cases deaths philippines 2022
+m10b,casual,True,0.999,2,0.999,"['5', '27,28']","[False, True]",27,how many ppl got dengue and died in ph in 2022
+m16a,short,False,0.981,1,0.981,"['40', '47,48']","[True, False]",40,ns1 igm igg combo kit for diagnosis?
+m16b,casual,False,0.97,4,0.936,"['45,46', '47,48']","[False, False]",40,is the 3 in 1 dengue test kit (ns1 igm igg) recommended for clinics
+m17a,jumbled,True,0.968,1,0.968,['59'],[True],59,low platelets severe dengue odds ratio pooled 20 studies
+m18a,casual,False,0.985,7,0.457,"['79', '79']","[False, False]",84,dengue patient already has gi bleeding should i give omeprazole
+m19a,typo,False,0.993,1,0.993,"['102', '102']","[True, True]",102,ir3535 vs deet for dengue prevention
+m20a,casual,False,0.981,1,0.981,['64'],[True],64,first consult suspected dengue do i request cbc right away
+m22a,jumbled,False,0.975,6,0.923,"['26,27', '31,32']","[False, False]",29;30,secondary infection NS1 sensitivity how much
+m24a,casual,True,1.0,3,0.994,"['90,91', '90']","[False, False]",93;95,how many days less in hospital if you give papaya leaf
+m26a,jumbled,False,0.971,3,0.954,"['72,73', '73,74']","[False, False]",71,oral vs iv fluids hospital stay dengue
+m27a,short,True,0.999,5,0.991,"['90,91', '92,93']","[False, False]",94,papaya less platelet transfusion?
+m28a,taglish,True,1.0,1,1.0,"['26', '28']","[True, False]",26;29,gumagana pa ba ns1 kung pangalawang dengue na ng pasyente
+m29a,taglish,True,0.999,2,0.997,"['66', '64,65']","[False, True]",64,hanggang kelan ang cbc monitoring sa dengue
+m32a,taglish,True,1.0,1,1.0,"['84', '79']","[True, True]",79;84,pwede ba omeprazole sa dengue pag masakit tiyan

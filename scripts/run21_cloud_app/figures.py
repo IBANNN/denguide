@@ -1,4 +1,4 @@
-"""Run 17 figures: one per course category plus the understanding checks. Labeled, numbered, target lines."""
+"""Cloud app figures (Runs 21 and 22): one per course category plus the understanding checks. Labeled, numbered, target lines."""
 import os, sys, json
 import numpy as np, pandas as pd
 import matplotlib
@@ -6,7 +6,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-OUT = os.environ.get("RUN17_OUT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "runs", "Run17_query-understanding_dev")
+OUT = os.environ.get("RUN21_OUT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "runs", "Run21_cloud_app_query_understanding")
 OUT = os.path.abspath(OUT)
 T = f"{OUT}/tables"; F = f"{OUT}/figures"
 os.makedirs(F, exist_ok=True)

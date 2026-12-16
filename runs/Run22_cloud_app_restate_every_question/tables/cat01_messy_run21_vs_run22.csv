@@ -1,0 +1,3 @@
+run,set,restated,precision_at_k,recall_at_k,f1_at_k,mrr,avg_k,n
+Run 21,messy dev,13,0.53,0.758,0.606,0.697,1.818,33.0
+Run 22,messy dev,33,0.591,0.909,0.697,0.818,1.97,33.0

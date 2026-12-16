@@ -1,11 +1,14 @@
 """
-Run 17 shared pieces: the app's own classes, a disk cache for reranker scores and query vectors,
+Run 21 and 22 shared pieces (cloud app evaluation): the app's own classes, a disk cache for reranker scores and query vectors,
 the dev question sets, and source-aware page relevance.
 
 Paths (environment variables, all optional):
-  RUN17_OUT           output folder (default runs/Run17_query-understanding_dev)
-  RUN17_RERANKER_DIR  local folder with onnx/model_int8.onnx and tokenizer.json (default: download)
+  RUN21_OUT           output folder (default runs/Run21_cloud_app_query_understanding)
+  RUN21_RERANKER_DIR  local folder with onnx/model_int8.onnx and tokenizer.json (default: download)
   BGE_M3_ONNX_DIR     local BGE-M3 ONNX folder; only needed for the dense-search rows
+  RUN21_REWRITE_SKIP  restate rule: "none" = every question (Run 22, the app default);
+                      a number = only when the best DOH reranker score is below it.
+                      Run 21 restated below 0.95 on the best piece of any source: commit 0df18ca.
 """
 import hashlib, json, os, subprocess, sys, time, importlib.util
 from pathlib import Path
@@ -16,7 +19,10 @@ import numpy as np, pandas as pd                     # noqa: E402
 from src import cloud_rag as cr                      # noqa: E402
 from src.config import CONFIG                        # noqa: E402
 
-OUT = Path(os.environ.get("RUN17_OUT", REPO / "runs" / "Run17_query-understanding_dev"))
+OUT = Path(os.environ.get("RUN21_OUT", REPO / "runs" / "Run21_cloud_app_query_understanding"))
+_skip = os.environ.get("RUN21_REWRITE_SKIP")
+if _skip is not None:
+    CONFIG["rewrite_skip_score"] = None if _skip.strip().lower() in ("", "none") else float(_skip)
 WORK = OUT / "work"
 WORK.mkdir(parents=True, exist_ok=True)
 BASE_COMMIT = "5789b1d"                              # the deployed app before the fix
@@ -38,7 +44,7 @@ def load_baseline():
 
 
 def new_reranker(threads=None):
-    d = os.environ.get("RUN17_RERANKER_DIR")
+    d = os.environ.get("RUN21_RERANKER_DIR")
     if d:
         return cr.OnnxReranker(f"{d}/onnx/model_int8.onnx", f"{d}/tokenizer.json", threads=threads)
     return cr.OnnxReranker(threads=threads)

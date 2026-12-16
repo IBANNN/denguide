@@ -161,11 +161,23 @@ def test_adaptive_k_keeps_one_or_two_per_source(reranked_rag):
     assert reranked_rag.relevant([hit(0.3), hit(0.1, False)]) == []  # nothing clears the 0.35 gate
 
 
-def test_rewrite_skipped_only_when_reranker_is_sure(reranked_rag, cloud_rag):
-    sure = [{"score": 0.99, "reranked": True}]
-    unsure = [{"score": 0.6, "reranked": True}]
+def test_default_restates_every_question(reranked_rag, cloud_rag):
+    from src.config import CONFIG
+    assert CONFIG["rewrite_skip_score"] is None
+    assert reranked_rag.needs_rewrite([{"score": 0.999, "reranked": True}])
+    assert cloud_rag.needs_rewrite([{"score": 0.99}])
+
+
+def test_threshold_mode_restates_only_when_the_best_doh_piece_is_unsure(reranked_rag, cloud_rag, monkeypatch):
+    from src.config import CONFIG
+    monkeypatch.setitem(CONFIG, "rewrite_skip_score", 0.95)
+    sure = [{"score": 0.99, "reranked": True, "source_role": "primary"}]
+    unsure = [{"score": 0.6, "reranked": True, "source_role": "primary"}]
+    india_sure_doh_unsure = [{"score": 0.99, "reranked": True, "source_role": "supporting"},
+                             {"score": 0.9, "reranked": True, "source_role": "primary"}]
     assert not reranked_rag.needs_rewrite(sure)
     assert reranked_rag.needs_rewrite(unsure)
+    assert reranked_rag.needs_rewrite(india_sure_doh_unsure)   # DOH pieces decide
     assert cloud_rag.needs_rewrite([{"score": 0.99}])   # no reranker: no confidence signal, so rewrite
 
 

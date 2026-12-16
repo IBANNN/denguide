@@ -1,0 +1,19 @@
+restate_rule,piece_rule,messy_P,messy_R,messy_F1,messy_MRR,clean_P,clean_R,clean_F1,clean_MRR,chosen
+Run 21: best piece of any source < 0.95,Run 16 Adaptive K (second >= 0.95),0.53,0.758,0.606,0.697,0.759,0.966,0.828,0.914,Run 21
+Run 21: best piece of any source < 0.95,second >= 0.98,0.53,0.727,0.596,0.682,0.776,0.966,0.839,0.914,
+Run 21: best piece of any source < 0.95,second >= 0.99,0.545,0.727,0.606,0.682,0.793,0.966,0.851,0.914,
+Run 21: best piece of any source < 0.95,second >= 0.995,0.576,0.727,0.626,0.682,0.793,0.931,0.839,0.897,
+Run 21: best piece of any source < 0.95,second >= 0.999,0.606,0.697,0.636,0.667,0.828,0.897,0.851,0.879,
+Run 21: best piece of any source < 0.95,K = 1,0.636,0.636,0.636,0.636,0.862,0.862,0.862,0.862,
+Run 21: best piece of any source < 0.95,rank by max reranker score of original and restated,0.53,0.758,0.606,0.697,0.759,0.966,0.828,0.914,
+Run 21: best piece of any source < 0.95,rank by mean reranker score of original and restated,0.53,0.758,0.606,0.697,0.69,0.931,0.77,0.879,
+Run 21: best piece of any source < 0.95,rank by reranker + 0.05 x keyword score,0.5,0.758,0.586,0.682,0.724,0.966,0.805,0.879,
+Run 21: best piece of any source < 0.95,rank by reranker + 0.1 x keyword score,0.515,0.788,0.606,0.636,0.672,0.931,0.759,0.828,
+Run 21: best piece of any source < 0.95,second piece only from the same guideline question,0.53,0.758,0.606,0.697,0.741,0.966,0.816,0.914,
+best DOH piece < 0.95,Run 16 Adaptive K,0.561,0.788,0.636,0.727,,,,,
+best DOH piece < 0.98,Run 16 Adaptive K,0.576,0.879,0.677,0.788,,,,,
+best DOH piece < 0.99,Run 16 Adaptive K,0.591,0.909,0.697,0.818,,,,,
+every question,Run 16 Adaptive K,0.591,0.909,0.697,0.818,,,,,Run 22
+every question,second >= 0.995,0.621,0.909,0.717,0.818,,,,,no: one cutoff only
+every question,second >= 0.999,0.591,0.848,0.677,0.788,,,,,
+every question,second piece only from the same guideline question,0.576,0.879,0.677,0.803,,,,,

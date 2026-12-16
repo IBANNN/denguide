@@ -1,5 +1,5 @@
 """
-Run 17 scoring: Cat 01 retrieval, Cat 02 ROUGE, Cat 06 efficiency, refusal checks.
+Cloud app scoring (Runs 21 and 22): Cat 01 retrieval, Cat 02 ROUGE, Cat 06 efficiency, refusal checks.
 Reads work/answers_*.jsonl and work/retrieval_*.jsonl from run_app.py. Writes OUT/tables.
 """
 import sys, json, glob, re

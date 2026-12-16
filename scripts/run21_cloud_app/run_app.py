@@ -2,7 +2,7 @@
 Runs dev questions through the app flow, before and after the fix, with real Groq replies.
 
 before = the deployed app at 5789b1d: one search, top 2 pieces, score gate 0.61, prompt v3.5.
-after  = this fix: search -> reranker -> rewrite only if unsure -> search again -> Adaptive K,
+after  = this fix: restate the question -> one search with both wordings -> reranker -> Adaptive K,
          prompt v3.6, DOH-first answer with India pieces used alone only if DOH does not answer.
 
 Usage: python run_app.py SYSTEM SET SEARCH [--max-new N] [--retrieval-only]
@@ -38,6 +38,7 @@ def new_requests():
 
 llm_all = []
 rows = []
+missing = []
 out_path = WORK / f"{'retrieval' if a.retrieval_only else 'answers'}_{a.system}_{a.set}_{a.search}.jsonl"
 done = {}
 if out_path.exists():
@@ -49,7 +50,7 @@ for r in Q.itertuples():
         continue
     llm = MeasuredGroq(APP_MODEL, family="llama", name="Llama 3.3 70B (app label)")
     t0 = time.perf_counter()
-    rewrite, rr_secs = None, 0.0
+    rewrite, rr_secs, first_top = None, 0.0, None
     try:
         if a.system == "before":
             rag = base.CloudDenguideRAG(C, V, token=None)
@@ -61,13 +62,23 @@ for r in Q.itertuples():
             retr_s = time.perf_counter() - t_r
             mode = "dense" if a.search == "dense" else "keyword"
         else:
+            # the app flow (app.py): restate first, then one search with both wordings;
+            # with rewrite_skip_score set, a first search decides whether to restate
             rag = make_rag(a.search, reranker=rr)
-            t_r = time.perf_counter(); hits = rag.retrieve(r.question); retr_s = time.perf_counter() - t_r
-            first_top = max(h["score"] for h in hits)
-            if rag.needs_rewrite(hits):
+            hits, first_top, retr_s, restate = None, None, 0.0, True
+            if CONFIG.get("rewrite_skip_score") is not None:
+                t_r = time.perf_counter(); hits = rag.retrieve(r.question); retr_s = time.perf_counter() - t_r
+                first_top = max(h["score"] for h in hits)
+                restate = rag.needs_rewrite(hits)
+            if restate:
+                n0 = len(llm.calls)
                 rewrite = rewrite_question(llm, r.question)
-                if rewrite:
-                    t_r = time.perf_counter(); hits = rag.retrieve(r.question, search_query=rewrite); retr_s += time.perf_counter() - t_r
+                if len(llm.calls) == n0 and llm.last_error is not None:
+                    # rewrite_question falls back silently (the app's design); an evaluation row
+                    # without the rewrite would not be the app flow, so stop or skip instead
+                    raise llm.last_error
+            if hits is None or rewrite:
+                t_r = time.perf_counter(); hits = rag.retrieve(r.question, search_query=rewrite); retr_s += time.perf_counter() - t_r
             used = rag.relevant(hits)
             mode = rag.last_mode
         rag.llm = llm
@@ -82,7 +93,10 @@ for r in Q.itertuples():
     except DailyLimit as e:
         print("DAILY LIMIT reached:", str(e)[:160]); break
     except CacheMiss:
-        print(f"stopped at {r.id}: no cached reply (cache-only mode, or no GROQ_API_KEY)"); break
+        missing.append(r.id)
+        print(f"{r.id}: no cached reply (cache-only mode, or no GROQ_API_KEY); skipped", flush=True)
+        if rr: rr.save()
+        continue
     wall = time.perf_counter() - t0
     llm_all += llm.calls
     ans_calls = llm.calls[n_rw:]
@@ -93,7 +107,7 @@ for r in Q.itertuples():
         id=r.id, set=r.set, system=a.system, search=mode, model=APP_MODEL, style=getattr(r, "style", "clean"),
         source_id=getattr(r, "source_id", r.id), in_scope=int(r.in_scope), question=r.question,
         reference_answer=r.reference_answer, gold_pages=r.gold_pages, rewrite=rewrite,
-        first_top_score=None if a.system == "before" else round(float(first_top), 4),
+        first_top_score=None if first_top is None else round(float(first_top), 4),
         answer=answer, passed_gate=bool(used), n_answer_calls=len(ans_calls), n_rewrite_calls=len(rw_calls),
         used=[dict(chunk_id=h["chunk_id"], pages=h["pages"], source_id=h["source_id"], source_role=h["source_role"],
                    score=round(float(h["score"]), 4), relevant=is_relevant(h, g), text=h["text"]) for h in used],
@@ -119,3 +133,5 @@ for r in Q.itertuples():
     save_emb()
     if new_requests() >= a.max_new:
         print("stopping: request budget for this run used"); break
+if missing:
+    print(f"{len(missing)} question(s) without a cached reply:", ",".join(missing))

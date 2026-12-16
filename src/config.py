@@ -105,7 +105,8 @@ CONFIG = {
     "app_context_k": 4,         # DOH pieces sent to the answer model in the app
     "app_supporting_k": 2,      # India pieces, used alone only when the DOH pieces do not answer
     "supporting_candidates": 4, # India candidates sent to the reranker in the cloud app
-    "rewrite_skip_score": 0.95, # cloud app: skip the rewrite when the reranker is already this sure
+    "rewrite_skip_score": None, # cloud app: None = restate every question before the search;
+                                # a number = restate only when the best DOH reranker score is below it
     # Cloud app reranker: the same bge-reranker-v2-m3, int8 ONNX (571 MB), runs on CPU without PyTorch
     "cloud_reranker_repo": "onnx-community/bge-reranker-v2-m3-ONNX",
     "cloud_reranker_file": "onnx/model_int8.onnx",

@@ -38,6 +38,7 @@ class MeasuredGroq:
         self.model_id, self.family, self.name = model_id, family, name or model_id
         self.key = os.environ.get("GROQ_API_KEY", "")
         self.calls = []          # stats of each call made through this object (cached or live)
+        self.last_error = None
 
     def _request(self, messages, max_new_tokens):
         body = {"model": self.model_id, "messages": messages, "max_tokens": max_new_tokens,
@@ -86,8 +87,13 @@ class MeasuredGroq:
         key = hashlib.sha1(json.dumps([self.model_id, messages, max_new_tokens], sort_keys=True).encode()).hexdigest()
         if key not in self._cache:
             if self.cache_only or not self.key:
-                raise CacheMiss(key)
-            d = self._request(messages, max_new_tokens)
+                self.last_error = CacheMiss(key)
+                raise self.last_error
+            try:
+                d = self._request(messages, max_new_tokens)
+            except Exception as e:      # kept, so a caller can tell a swallowed failure (rewrite_question) apart
+                self.last_error = e
+                raise
             d["key"] = key
             with open(CACHE, "a") as f:
                 f.write(json.dumps(d) + "\n")
