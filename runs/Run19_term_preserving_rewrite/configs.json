@@ -1,0 +1,5 @@
+{
+  "run16": {"name": "run16", "variant": "run16_gloss", "top_k": 2, "secondary": 0.95, "gate": 0.35, "prompt": "v3.5"},
+  "run18": {"name": "run18", "variant": "marian_max", "top_k": 5, "secondary": 0.95, "gate": 0.12, "prompt": "v4"},
+  "run19": {"name": "run19", "variant": "qwen3b_mt", "top_k": 5, "secondary": 0.95, "gate": 0.07, "prompt": "v4"}
+}
