@@ -94,7 +94,7 @@ def stage_retrieval(device):
     import chromadb
     from llama_index.core import Document, StorageContext, VectorStoreIndex
     from llama_index.vector_stores.chroma import ChromaVectorStore
-    from transformers import pipeline
+    from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
     from src.index import get_embed_model, score_to_cosine
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -102,12 +102,20 @@ def stage_retrieval(device):
     sets = {n: load_set(n) for n in SETS}
 
     # ---- translation (retrieval only)
-    translator = pipeline("translation", model=MT_MODEL, device=0 if device == "cuda" else -1)
+    mt_tok = AutoTokenizer.from_pretrained(MT_MODEL)
+    mt_model = AutoModelForSeq2SeqLM.from_pretrained(MT_MODEL).to(device).eval()
+
+    def translate(text):
+        import torch
+        enc = mt_tok([text], return_tensors="pt", truncation=True, max_length=256).to(device)
+        with torch.no_grad():
+            out = mt_model.generate(**enc, max_new_tokens=128, num_beams=4)
+        return mt_tok.decode(out[0], skip_special_tokens=True)
     translations = {}
     for sname, qs in sets.items():
         for r in qs.itertuples():
             if is_filipino(r.question):
-                out = translator(r.question, max_length=256)[0]["translation_text"]
+                out = translate(r.question)
                 translations[r.question] = out
     (OUT_DIR / "translations.json").write_text(json.dumps(translations, ensure_ascii=False, indent=1),
                                                encoding="utf-8")
