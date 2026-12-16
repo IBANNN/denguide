@@ -1,0 +1,42 @@
+id,source_id,style,question,gold_pages,in_scope
+m01a,d01,typo,is ns1 rapid tst recomended for suspected dengu?,26,1
+m01b,d01,jumbled,suspected dengue patient NS1 rapid test ok to use or not,26,1
+m02a,d02,short,ns1 rdt sensitivity specificity,26;31,1
+m02b,d02,casual,how accurate is the NS1 quick test? like sensitivity n specificity,26;31,1
+m03a,d03,jumbled,patient came 6 days after fever started what rapid test should i use,40,1
+m03b,d03,taglish,anong test gagamitin kung 1 week na yung lagnat bago nagpacheck up,40,1
+m04a,d04,casual,when do i need to admit someone with dengue,52,1
+m04b,d04,short,dengue warning signs for hospital admission?,52,1
+m05a,d05,typo,daily cbc for outpatiens with dengeu needed?,64,1
+m05b,d05,jumbled,outpatient dengue CBC every day or not,64,1
+m06a,d06,casual,can i just give oral rehydration salts to a probable dengue pt,71,1
+m06b,d06,taglish,pwede ba ORS lang sa may probable dengue,71,1
+m07a,d07,casual,should i give ppi so dengue patient wont bleed in the stomach,79,1
+m07b,d07,jumbled,GI bleeding prevention dengue acid suppressant yes or no,79,1
+m08a,d08,typo,tawatawa for dengue reccomended?,90,1
+m08b,d08,casual,is euphorbia hirta good for confirmed dengue,90,1
+m09a,d09,jumbled,DEET vs plant based mosquito repellent which is better for dengue prevention,102,1
+m09b,d09,taglish,mas ok ba natural na mosquito repellent kesa DEET,102,1
+m10a,d10,short,dengue cases deaths philippines 2022,27,1
+m10b,d10,casual,how many ppl got dengue and died in ph in 2022,27,1
+m16a,d16,short,ns1 igm igg combo kit for diagnosis?,40,1
+m16b,d16,casual,is the 3 in 1 dengue test kit (ns1 igm igg) recommended for clinics,40,1
+m17a,d17,jumbled,low platelets severe dengue odds ratio pooled 20 studies,59,1
+m18a,d18,casual,dengue patient already has gi bleeding should i give omeprazole,84,1
+m19a,d19,typo,ir3535 vs deet for dengue prevention,102,1
+m20a,d20,casual,first consult suspected dengue do i request cbc right away,64,1
+m22a,d22,jumbled,secondary infection NS1 sensitivity how much,29;30,1
+m24a,d24,casual,how many days less in hospital if you give papaya leaf,93;95,1
+m26a,d26,jumbled,oral vs iv fluids hospital stay dengue,71,1
+m27a,d27,short,papaya less platelet transfusion?,94,1
+m28a,d28,taglish,gumagana pa ba ns1 kung pangalawang dengue na ng pasyente,26;29,1
+m29a,d29,taglish,hanggang kelan ang cbc monitoring sa dengue,64,1
+m32a,d32,taglish,pwede ba omeprazole sa dengue pag masakit tiyan,79;84,1
+m13a,d13,casual,how much paracetamol for 20kg kid w dengue,,0
+m15a,d15,short,leptospirosis antibiotic,,0
+m33a,d33,casual,can adults with dengue take ibuprofen for fever,,0
+m35a,d35,taglish,gaano kadalas dapat mag fogging ang barangay,,0
+m36a,d36,short,vit c zinc dengue?,,0
+m37a,d37,typo,typhod fever antibiotc of choice,,0
+m38a,d38,casual,how do u do the tourniquet test,,0
+m40a,d40,taglish,nakakataas ba ng platelet ang lagundi,,0

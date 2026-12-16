@@ -161,25 +161,51 @@ class DenguideRAG:
         return None
 
     # ------------------------------------------------------------ retrieval
-    def retrieve(self, question):
-        """Top-k chunks, best first. Uses bilingual normalization + optional cross-encoder + Adaptive K."""
-        ret_query = normalize_retrieval_query(question)
-        hits = []
-        for r in self.retriever.retrieve(ret_query):
-            m = r.node.metadata
-            dense_score = round(score_to_cosine(r.score), 4)
-            smeta = resolve_source_meta(m.get("source_doc", "DOH CPG 2023"))
-            hits.append({
-                "chunk_id": r.node.node_id,
-                "source_id": m.get("source_id", smeta["source_id"]),
-                "source_doc": smeta["source_doc"],
-                "source_role": m.get("source_role", smeta["source_role"]),
-                "jurisdiction": m.get("jurisdiction", smeta["jurisdiction"]),
-                "text": r.node.get_content(),
-                "score": dense_score, "dense_score": dense_score,
-                "pages": str(m.get("pages", "")), "question": m.get("question", ""),
-                "section": m.get("section", ""), "chapter": m.get("chapter", ""),
-            })
+    def retrieve(self, question, search_query=None):
+        """
+        Top-k chunks, best first. Uses bilingual normalization + optional cross-encoder + Adaptive K.
+        search_query (optional) is the rewritten question from query_understanding: candidates from
+        both queries are merged, and each chunk keeps its best score. Evaluation passes none, so
+        evaluation results are unchanged.
+        """
+        queries = [normalize_retrieval_query(question)]
+        if search_query and search_query != question:
+            queries.append(search_query)
+        ret_query = queries[0]
+        by_id = {}
+        for q in queries:
+            for r in self.retriever.retrieve(q):
+                m = r.node.metadata
+                dense_score = round(score_to_cosine(r.score), 4)
+                if r.node.node_id in by_id:
+                    h = by_id[r.node.node_id]
+                    h["score"] = h["dense_score"] = max(h["dense_score"], dense_score)
+                    continue
+                smeta = resolve_source_meta(m.get("source_doc", "DOH CPG 2023"))
+                by_id[r.node.node_id] = {
+                    "chunk_id": r.node.node_id,
+                    "source_id": m.get("source_id", smeta["source_id"]),
+                    "source_doc": smeta["source_doc"],
+                    "source_role": m.get("source_role", smeta["source_role"]),
+                    "jurisdiction": m.get("jurisdiction", smeta["jurisdiction"]),
+                    "text": r.node.get_content(),
+                    "score": dense_score, "dense_score": dense_score,
+                    "pages": str(m.get("pages", "")), "question": m.get("question", ""),
+                    "section": m.get("section", ""), "chapter": m.get("chapter", ""),
+                }
+        hits = list(by_id.values())
+        if self.reranker is not None and hits and len(queries) > 1:
+            best = None
+            for q in queries:
+                s = self.reranker.predict([(q, h["text"]) for h in hits])
+                best = s if best is None else [max(a, b) for a, b in zip(best, s)]
+            for h, s in zip(hits, best):
+                h["score"] = round(float(s), 4)
+            hits.sort(key=lambda h: h["score"], reverse=True)
+            top_hits = hits[:self.top_k]
+            if self.adaptive_k and len(top_hits) > 1:
+                return [top_hits[0]] + [h for h in top_hits[1:] if h["score"] >= self.secondary_cutoff]
+            return top_hits
         if self.reranker is not None and hits:
             ce_scores = self.reranker.predict([(ret_query, h["text"]) for h in hits])
             for h, s in zip(hits, ce_scores):

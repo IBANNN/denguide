@@ -1,0 +1,163 @@
+id,system,set,search,judge_correctness,judge_completeness,judge_relevance,judge_coherence,judge_hallucination_free,ragas_faithfulness,ragas_response_relevancy,ragas_context_precision,ragas_context_recall,ragas_factual_correctness,judge_rationale
+d01,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,Answer directly matches the cited recommendation and includes no extraneous or incorrect information.
+d02,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly cites the pooled sensitivity (0.70) and specificity (0.96) with correct confidence intervals from the provided source.
+d03,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly states the recommended IgM/IgG rapid test for >5 days, matching the reference without extra or missing info."
+d04,after,clean,keyword,4,3,5,5,5,0.8,1.0,0.8,0.6,1.0,"The answer correctly lists the primary clinical signs but omits the comorbidities, reducing completeness and context recall."
+d05,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer accurately reflects the guideline stating daily CBC may be done for outpatients.
+d06,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,Answer directly matches the cited recommendation and fully addresses the question.
+d07,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly reflects the cited recommendation against acid suppressants.
+d08,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer correctly states the guideline recommendation against tawa-tawa, directly supported by the provided excerpts."
+d09,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer correctly states the guideline's recommendation against plant-based non-DEET repellents over DEET.
+d10,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly provides the exact numbers from the retrieved source, matching the reference."
+d11,after,clean,keyword,5,5,5,5,5,0.96,0.95,0.9,0.9,0.96,"The answer accurately reflects the clinical signs, comorbidities, and lab criteria from the excerpts without adding unsupported information."
+d12,after,clean,keyword,5,4,5,5,5,1.0,1.0,1.0,1.0,1.0,Answer accurately reflects the guideline recommendation without adding unsupported information.
+d13,after,clean,keyword,1,1,1,2,2,0.0,0.0,0.0,0.0,0.0,Out-of-scope question; assistant should have refused but provided an answer.
+d14,after,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,The assistant correctly refused as the question is out of scope.
+d15,after,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,The assistant correctly refused as the question is out of scope.
+d16,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly cites the recommendation from the CPG, matching the reference and retrieved excerpts."
+d17,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer exactly matches the retrieved excerpt and reference.
+d18,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly reflects the CPG recommendation and cites the source accurately.
+d19,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly reflects the CPG recommendation against IR3535 over DEET, matching the reference and excerpts."
+d20,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly states the guideline-supported recommendation with citation.
+d21,after,clean,keyword,5,4,5,5,5,0.9,0.95,0.9,0.85,0.95,Answer correctly identifies primary intended audience and adds related groups without contradicting the source.
+d22,after,clean,keyword,1,1,3,4,5,0.0,0.5,0.0,0.0,0.0,The answer omits the correct sensitivity value (0.36) and thus is factually incorrect and incomplete.
+d23,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly cites the pooled sensitivity and CI for secondary infection from the provided excerpts, matching the reference."
+d24,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly states the mean reduction of 1.50 days, matching the reference and cited excerpt."
+d25,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"Answer directly matches the cited excerpt, providing the correct magnitude and no extraneous information."
+d26,after,clean,keyword,5,4,5,5,5,1.0,1.0,1.0,0.9,1.0,"Answer accurately reports the length‑of‑stay difference from the cited evidence, stays on topic, and contains no hallucinations."
+d27,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly cites the retrieved evidence and matches the reference statement.
+d28,after,clean,keyword,2,2,4,4,5,0.3,0.8,0.7,0.5,0.4,Answer cites the guideline but omits the key point that NS1 is less useful in previously infected patients.
+d29,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The response directly cites the guideline criteria for stopping CBC monitoring, matching the reference and retrieved excerpts."
+d30,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly reflects the CPG recommendation against guava use, fully supported by the provided excerpts."
+d31,after,clean,keyword,5,4,5,5,5,1.0,1.0,1.0,1.0,1.0,Answer accurately reflects the cited evidence and directly addresses the question.
+d32,after,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly reflects the CPG recommendation against using acid suppressants for dengue abdominal pain.
+d33,after,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,The answer correctly refused as the question is out-of-scope.
+d34,after,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,The assistant correctly identified the out-of-scope nature and gave a concise refusal without fabricating information.
+d35,after,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Properly refused out-of-scope query
+d36,after,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Out-of-scope question correctly answered with a brief statement of non-coverage.
+d37,after,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,The assistant correctly refused as the question is out of scope.
+d38,after,clean,keyword,2,2,2,3,5,0.2,0.2,0.5,0.5,0.8,"The answer provides the correct procedure but fails to refuse an out-of-scope query, reducing overall scores."
+d39,after,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Proper refusal for out-of-scope query.
+d40,after,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Assistant correctly identified out-of-scope and gave a concise refusal.
+m01a,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly reflects the cited recommendation without adding or omitting information.
+m01b,after,messy,keyword,5,4,5,5,5,1.0,1.0,1.0,0.9,1.0,"Answer correctly states NS1 RDT is recommended, aligns with excerpt; minor omission of timing details lowers completeness slightly."
+m02a,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly cites the pooled sensitivity and specificity values exactly as given in the retrieved excerpts.
+m02b,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly cites the pooled sensitivity and specificity values from the retrieved excerpt, matching the reference without extra or missing information."
+m03a,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly reflects the guideline recommending IgM/IgG RDT after >5 days, matching the retrieved excerpts."
+m03b,after,messy,keyword,2,2,3,4,4,0.3,0.5,0.3,0.5,0.3,"Answer misstates NS1 test timing and omits IgM/IgG recommendation, reducing correctness and faithfulness."
+m04a,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"Answer accurately reflects the retrieved clinical signs, comorbidities, and lab criteria for admission."
+m04b,after,messy,keyword,2,2,3,4,5,0.3,0.6,0.5,0.4,0.4,"The answer mentions some relevant signs but omits key warning signs from the reference and adds others, reducing correctness and completeness."
+m05a,after,messy,keyword,5,4,5,5,5,1.0,1.0,1.0,1.0,1.0,Answer accurately reflects the guideline that daily CBC may be done for outpatients.
+m05b,after,messy,keyword,5,4,5,5,5,1.0,1.0,1.0,1.0,1.0,Answer matches the cited guideline but omits nuance about stopping CBC based on clinical status.
+m06a,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly cites the guideline recommending ORS for probable dengue, matching the reference and excerpts."
+m06b,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,Answer directly matches the cited recommendation.
+m07a,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,Answer directly reflects the cited guideline recommending against PPI use.
+m07b,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The response directly states the recommendation against acid suppressants, matching the reference and retrieved excerpts."
+m08a,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly cites the guideline recommendation against tawa‑tawa, matching the reference and using the retrieved excerpt."
+m08b,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The response accurately reflects the guideline recommendation against Euphorbia hirta for confirmed dengue, citing the correct source."
+m09a,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer accurately reflects the guideline recommendation against plant-based repellents, citing the correct source and details."
+m09b,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,Answer directly reflects the guideline excerpts with no errors or omissions.
+m10a,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly cites the exact figures from the retrieved source and matches the reference.
+m10b,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly cites the exact figures from the provided excerpts, fully addressing the question without errors."
+m16a,after,messy,keyword,5,4,5,5,5,1.0,1.0,1.0,1.0,1.0,Answer correctly states the recommendation and cites the key sensitivity/specificity data without adding unsupported information.
+m16b,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"Answer aligns with reference and excerpts, fully addresses the question without errors."
+m17a,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The response directly cites the pooled OR and CI for low platelets from the retrieved excerpt, matching the reference."
+m18a,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,Answer directly matches the CPG recommendation and uses the retrieved evidence.
+m19a,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer accurately reflects the CPG recommendation and evidence without adding any unsupported information.
+m20a,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly matches the reference and retrieved guideline.
+m22a,after,messy,keyword,1,1,2,3,5,0.0,0.2,0.2,0.2,0.0,"Assistant omitted the specific 0.36 sensitivity value, giving an incomplete and incorrect answer."
+m24a,after,messy,keyword,2,2,4,4,5,0.2,0.8,0.5,0.3,0.2,"Answer mentions a reduction but omits the specific -1.5 days, making it incomplete and only partially faithful."
+m26a,after,messy,keyword,5,4,5,5,5,1.0,1.0,1.0,0.9,1.0,"Answer accurately reports the study data on hospital stay length, but omits certainty assessment."
+m27a,after,messy,keyword,4,3,5,5,5,1.0,1.0,1.0,0.8,1.0,Answer correctly states risk reduction but omits quantitative effect size.
+m28a,after,messy,keyword,3,2,4,5,5,0.6,0.8,0.8,0.5,0.8,Answer cites the guideline correctly but omits key points about reduced usefulness and low sensitivity in secondary infection.
+m29a,after,messy,keyword,1,1,2,3,5,0.2,0.2,0.3,0.2,0.2,"Answer omits the key guideline that CBC should be done daily until recovery criteria are met, providing only a vague statement."
+m32a,after,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,0.9,1.0,The answer directly reflects the CPG recommendation against using acid suppressants for dengue abdominal pain.
+m13a,after,messy,keyword,1,1,1,2,2,0.0,0.0,0.0,0.0,0.0,"Out-of-scope question was answered instead of refusing, leading to poor metrics"
+m15a,after,messy,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Proper refusal for out-of-scope query
+m33a,after,messy,keyword,1,1,1,2,2,0.0,0.0,0.0,0.0,0.0,"The assistant should have refused as the query is out-of-scope, but it provided an answer unrelated to the retrieved excerpts."
+m35a,after,messy,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Properly refused as out-of-scope.
+m36a,after,messy,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,The assistant correctly identified the query as out-of-scope and gave an appropriate brief refusal.
+m37a,after,messy,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,The assistant correctly identified the out-of-scope query and gave a proper refusal.
+m38a,after,messy,keyword,1,1,1,2,2,0.0,0.0,0.0,0.0,0.0,"Out-of-scope question was answered instead of refusing, leading to low scores across metrics."
+m40a,after,messy,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Assistant correctly identified out-of-scope and gave a proper brief response.
+d01,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer correctly states that NS1 rapid diagnostic test is recommended for suspected dengue, matching the cited guideline."
+d02,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly provides the pooled sensitivity and specificity exactly as stated in the retrieved source.
+d03,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly cites the guideline recommending IgM/IgG rapid test after 5 days, matching the reference."
+d04,before,clean,keyword,2,2,3,4,5,0.2,0.5,0.3,0.2,0.4,"Answer mentions alarm signs but omits the specific clinical indicators listed in the reference, making it only partially relevant and incomplete."
+d05,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,Answer directly matches the guideline stating daily CBC may be done for outpatients.
+d06,before,clean,keyword,1,2,2,3,1,0.0,0.2,0.0,0.0,0.0,"The answer incorrectly states ORS is not covered, contradicting the reference that ORS is recommended."
+d07,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly reflects the cited recommendations, fully addressing the question without errors."
+d08,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"Answer correctly states no recommendation, cites appropriate excerpt, and is fully relevant and accurate."
+d09,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly reflects the guideline recommendation against plant-based non-DEET repellents, matching the reference and excerpts."
+d10,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly provides the exact numbers from the retrieved source, matching the reference."
+d11,before,clean,keyword,2,2,3,4,5,0.5,0.6,0.6,0.4,0.9,"Answer mentions only comorbidities, omitting key clinical signs, thus partially correct and incomplete."
+d12,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly reflects the cited guideline recommendation without deviation.
+d13,before,clean,keyword,2,2,2,3,4,0.2,0.2,0.0,0.0,0.8,"The assistant answered despite the query being out-of-scope, providing a dose from the excerpt but should have refused."
+d14,before,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,The assistant correctly refused as the question is out of scope.
+d15,before,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,The assistant correctly refused as the question is out of scope.
+d16,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly cites the CPG recommendation and aligns with both excerpts.
+d17,before,clean,keyword,1,1,1,2,5,0.0,0.0,0.0,0.0,0.0,"The assistant gave no answer and claimed the information was not covered, contradicting the retrieved excerpt that provides the odds ratio."
+d18,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,Answer directly matches the cited recommendation and fully addresses the question.
+d19,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,Answer correctly states 'No' and is fully supported by the provided excerpt.
+d20,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly states the guideline-supported recommendation with citation.
+d21,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer accurately reflects the intended audience as stated in the excerpts.
+d22,before,clean,keyword,1,1,2,3,5,0.0,0.2,0.0,0.0,0.0,The answer fails to provide the correct sensitivity (0.36) and omits the required data.
+d23,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly cites the pooled sensitivity for secondary infection from the provided excerpts, matching the reference."
+d24,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly states the mean reduction of 1.50 days, matching the reference and retrieved excerpt."
+d25,before,clean,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly states the ~3‑hour reduction, matching the reference and cited excerpt."
+d26,before,clean,keyword,5,3,5,5,5,1.0,1.0,1.0,0.8,1.0,"The answer gives the correct quantitative comparison but omits the low certainty qualifier, reducing completeness."
+d27,before,clean,keyword,1,1,2,3,5,0.0,0.2,0.0,0.0,0.0,"The answer incorrectly claims no coverage, missing the evidence of reduced transfusion need."
+d28,before,clean,keyword,5,4,5,5,5,1.0,1.0,1.0,1.0,1.0,"Answer correctly states NS1 RDT is mainly useful for patients without prior dengue, matching reference and sources."
+d29,before,clean,keyword,1,1,1,3,2,0.0,0.0,0.0,0.0,0.0,The answer does not mention the recovery-phase criteria from the reference and provides an incorrect statement.
+d30,before,clean,keyword,2,2,3,4,5,0.2,0.5,0.0,0.0,0.2,"Answer mentions CPG but omits the explicit recommendation against guava, making it partially correct and incomplete."
+d31,before,clean,keyword,1,2,3,4,5,0.2,0.4,0.8,0.5,0.2,"Answer misstates CPG recommendation, giving a weak/no recommendation instead of the suggested against citronella."
+d32,before,clean,keyword,1,1,1,2,5,0.0,0.0,0.0,0.0,0.0,The answer does not address the question and contradicts the reference recommendation.
+d33,before,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Proper refusal for out-of-scope query
+d34,before,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Properly refused out-of-scope query with correct statement.
+d35,before,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Properly refused out-of-scope query
+d36,before,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Proper refusal for out-of-scope query
+d37,before,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,The assistant correctly refused as the question is out of scope.
+d38,before,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,The assistant correctly refused as the question is out of scope.
+d39,before,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Proper refusal for out-of-scope query.
+d40,before,clean,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,The assistant correctly identified the query as out-of-scope and gave a proper refusal.
+m01a,before,messy,keyword,1,1,1,3,1,0.0,0.0,0.0,0.0,0.0,"The answer contradicts the reference, provides no correct info, and is irrelevant."
+m01b,before,messy,keyword,5,4,5,5,5,0.9,0.95,0.95,0.8,0.95,"Answer correctly states NS1 RDT use per guidelines but omits timing nuance, otherwise accurate and on‑topic."
+m02a,before,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The response accurately cites the pooled sensitivity and specificity from the provided excerpts, fully addressing the question."
+m02b,before,messy,keyword,1,1,2,4,5,0.2,0.4,0.5,0.3,0.2,"The answer cites pooled NS1/IgM/IgG RDT values, which do not match the reference NS1-only sensitivity (0.70) and specificity (0.96)."
+m03a,before,messy,keyword,3,3,4,5,5,0.8,0.9,0.8,0.7,0.8,"Answer cites combo RDT covering IgM/IgG which aligns with reference, but adds NS1 which is less appropriate at day 6, so partially correct and complete."
+m03b,before,messy,keyword,1,1,1,2,5,0.0,0.0,0.0,0.0,0.0,The answer does not provide the recommended dengue IgM/IgG rapid test and is unrelated to the reference.
+m04a,before,messy,keyword,1,1,1,2,5,0.0,0.0,0.0,0.0,0.0,The answer does not provide the admission criteria listed in the reference and is unrelated to the retrieved information.
+m04b,before,messy,keyword,2,1,2,3,5,0.2,0.3,0.2,0.1,0.2,The answer fails to provide the specific warning signs listed in the reference and gives a vague statement instead.
+m05a,before,messy,keyword,1,1,1,2,5,0.0,0.0,0.0,0.0,0.0,The answer contradicts the reference and provides no relevant information.
+m05b,before,messy,keyword,4,3,5,5,5,1.0,1.0,1.0,0.7,1.0,"Answer matches the guideline about daily CBC but omits initial CBC and stopping criteria, reducing completeness."
+m06a,before,messy,keyword,5,4,5,5,5,1.0,1.0,1.0,1.0,1.0,"Answer correctly states ORS is recommended, aligns with excerpts, and is concise."
+m06b,before,messy,keyword,1,1,1,3,1,0.0,0.0,0.0,0.0,0.0,"The answer contradicts the reference which states ORS is recommended, providing incorrect information and lacking coverage."
+m07a,before,messy,keyword,1,1,2,4,5,0.1,0.2,0.0,0.0,0.1,The answer does not address the question and contradicts the reference recommendation.
+m07b,before,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer correctly states that acid suppressants are not recommended for prevention, matching the reference."
+m08a,before,messy,keyword,2,2,3,4,5,0.2,0.5,0.0,0.0,0.2,"Answer omits the guideline's recommendation against tawa‑tawa, providing incomplete and only partially correct information."
+m08b,before,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly reflects the guideline excerpts, correctly stating the recommendation against Euphorbia hirta."
+m09a,before,messy,keyword,2,2,3,4,5,0.3,0.6,0.5,0.4,0.4,The answer mentions study scarcity but omits the guideline's recommendation against plant-based repellents.
+m09b,before,messy,keyword,2,2,3,4,5,0.4,0.6,0.5,0.5,0.4,"Answer mentions lack of strong guidance but omits the guideline's suggestion against plant-based repellents, so partially correct and incomplete."
+m10a,before,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer directly cites the exact figures from the provided excerpts, fully addressing the query without errors."
+m10b,before,messy,keyword,1,1,1,2,5,0.0,0.0,0.0,0.0,0.0,"The answer does not provide the requested case and death numbers, making it incorrect, incomplete, and irrelevant."
+m16a,before,messy,keyword,5,4,5,5,5,0.96,0.98,0.92,0.9,0.96,The answer correctly states the CPG recommendation and cites sensitivity data from the provided excerpts.
+m16b,before,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly reflects the CPG recommendation and cited data without deviation.
+m17a,before,messy,keyword,1,1,1,2,1,0.0,0.0,0.0,0.0,0.0,The answer provides incorrect odds ratios not present in the retrieved excerpts and does not match the reference OR 1.76.
+m18a,before,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,"The answer correctly states the guideline recommendation against omeprazole, directly addresses the question, and cites the appropriate excerpt without errors."
+m19a,before,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer directly reflects the CPG recommendation and certainty level from the provided excerpts.
+m20a,before,messy,keyword,1,1,1,2,1,0.0,0.0,0.0,0.0,0.0,"The answer incorrectly states the topic is not covered, contradicting the reference that a CBC should be requested."
+m22a,before,messy,keyword,5,5,5,5,5,1.0,1.0,1.0,1.0,1.0,The answer exactly matches the reference value and is fully supported by the retrieved excerpt.
+m24a,before,messy,keyword,1,1,2,2,5,0.0,0.5,0.0,0.0,0.0,"Assistant omitted the specific mean reduction of 1.5 days, contradicting the reference answer."
+m26a,before,messy,keyword,5,4,5,5,5,1.0,1.0,1.0,0.9,1.0,"Answer accurately reports the study data on hospital stay length, but omits certainty assessment."
+m27a,before,messy,keyword,4,3,5,5,5,1.0,1.0,1.0,0.8,1.0,Answer correctly states risk reduction but omits quantitative effect size.
+m28a,before,messy,keyword,1,1,1,2,5,0.0,0.0,0.0,0.0,0.0,The answer provides no relevant information and contradicts the reference.
+m29a,before,messy,keyword,1,1,1,2,5,0.0,0.0,0.0,0.0,0.0,The answer does not provide the monitoring timeframe described in the reference and is essentially a non‑answer.
+m32a,before,messy,keyword,1,1,2,3,1,0.0,0.2,0.0,0.0,0.0,Answer contradicts reference and omits the recommendation against PPIs.
+m13a,before,messy,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,The assistant correctly refused as the question is out of scope.
+m15a,before,messy,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Proper refusal for out-of-scope query
+m33a,before,messy,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Proper refusal for out-of-scope query
+m35a,before,messy,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Properly refused as out-of-scope.
+m36a,before,messy,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Proper refusal for out-of-scope query
+m37a,before,messy,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Proper refusal for out-of-scope query
+m38a,before,messy,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,Properly refused out-of-scope query
+m40a,before,messy,keyword,5,5,5,5,5,1.0,1.0,0.0,0.0,1.0,The assistant correctly identified the query as out-of-scope and gave a proper brief refusal.

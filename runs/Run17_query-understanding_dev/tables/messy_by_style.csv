@@ -1,0 +1,11 @@
+system,search,style,n,in_scope_answered,right_page_shown,rewritten
+after,keyword,casual,10,1.0,0.7,0.4
+after,keyword,jumbled,8,1.0,0.75,0.25
+after,keyword,short,5,1.0,0.6,0.2
+after,keyword,taglish,6,1.0,0.8333333333333334,0.8333333333333334
+after,keyword,typo,4,1.0,1.0,0.25
+before,keyword,casual,10,0.6,0.2,0.0
+before,keyword,jumbled,8,1.0,0.125,0.0
+before,keyword,short,5,1.0,0.2,0.0
+before,keyword,taglish,6,0.16666666666666663,0.0,0.0
+before,keyword,typo,4,0.25,0.25,0.0

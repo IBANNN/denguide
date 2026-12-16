@@ -18,6 +18,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from src.config import CONFIG, LOGS_DIR, ensure_dirs               # noqa: E402
+from src.query_understanding import rewrite_question               # noqa: E402
 
 try:
     import torch
@@ -133,8 +134,11 @@ def get_index():
     return load_or_build_2docs_index(get_embed_model(device="cpu"))
 
 
-@st.cache_resource(show_spinner="Loading BGE-M3 cross-encoder reranker...")
+@st.cache_resource(show_spinner="Loading the cross-encoder reranker (first load downloads about 570 MB)...")
 def get_reranker_cached():
+    if CLOUD_MODE:
+        from src.cloud_rag import OnnxReranker
+        return OnnxReranker()
     return get_reranker()
 
 
@@ -215,6 +219,8 @@ def show_message(msg, show_tech=False):
         else:
             st.markdown(msg["content"])
         if msg["role"] == "assistant":
+            if msg.get("understood_as"):
+                st.caption(f"Understood as: *{msg['understood_as']}*")
             show_sources(msg.get("sources"), msg.get("sources_title", "Guideline sources"), show_tech)
             if show_tech and msg.get("meta"):
                 st.caption(msg["meta"])
@@ -252,8 +258,12 @@ with st.sidebar:
     st.divider()
     sidebar_section("Retrieval settings")
     if CLOUD_MODE:
-        use_reranker = False
-        st.caption("Cloud mode: BGE-M3 dense cosine retrieval over the precomputed 187-chunk index.")
+        use_reranker = st.toggle(
+            "Cross-encoder reranker (bge-reranker-v2-m3)",
+            value=True,
+            help="Stage 1 search -> reranker + Adaptive K in [1,2], as in Run 16. Runs on CPU (int8).",
+        )
+        st.caption("Re-scores the top candidates and keeps only the 1-2 most relevant passages per source.")
     else:
         use_reranker = st.toggle(
             "Cross-encoder reranker (BGE-M3)",
@@ -396,6 +406,7 @@ if question is not None:
                     rag = CloudDenguideRAG(
                         chunks=_chunks, embeddings=_vecs,
                         token=_get_hf_token(), source_policy=source_policy,
+                        reranker=get_reranker_cached() if use_reranker else None,
                     )
                 else:
                     rag = build_rag(
@@ -405,11 +416,29 @@ if question is not None:
                         source_policy=source_policy,
                     )
                 hits = rag.retrieve(question)
+                # Query understanding: when the search is not already sure, the answer model
+                # restates a messy question (typos, jumbled order, Taglish, follow-ups) and
+                # the search runs again with both wordings.
+                search_query = None
+                needs = rag.needs_rewrite(hits) if hasattr(rag, "needs_rewrite") else True
+                if mode != RETRIEVAL_ONLY and CONFIG.get("query_rewrite", True) and needs:
+                    status.update(label="Understanding the question...")
+                    rag.llm = get_llm(mode)
+                    earlier = [m["content"] for m in st.session_state.messages[:-1] if m.get("role") == "user"]
+                    search_query = rewrite_question(rag.llm, question, history=earlier)
+                    if search_query:
+                        status.update(label="Searching again with the restated question...")
+                        hits = rag.retrieve(question, search_query=search_query)
                 used = rag.relevant(hits)
+                mode_note = " (keyword search)" if getattr(rag, "last_mode", None) == "keyword" else ""
                 status.update(
-                    label=f"Found {len(used)} relevant passage(s)" if used else "No passage met the relevance threshold",
+                    label=(f"Found {len(used)} relevant passage(s){mode_note}" if used
+                           else f"No passage met the relevance threshold{mode_note}"),
                     state="complete",
                 )
+            if search_query:
+                st.caption(f"Understood as: *{search_query}*")
+                reply["understood_as"] = search_query
 
             if not used:
                 reply["content"] = REFUSAL
@@ -424,10 +453,11 @@ if question is not None:
                 st.info(reply["content"], icon=":material/manage_search:")
                 outcome = "retrieval_only"
             else:
-                with st.spinner(f"Connecting to {mode}..." if CLOUD_LLM_MODE else f"Loading {mode} — the first load can take a few minutes..."):
-                    rag.llm = get_llm(mode)
+                if rag.llm is None:
+                    with st.spinner(f"Connecting to {mode}..." if CLOUD_LLM_MODE else f"Loading {mode} — the first load can take a few minutes..."):
+                        rag.llm = get_llm(mode)
                 reply["content"] = st.write_stream(rag.stream_answer(question, used))
-                reply["sources"] = used
+                reply["sources"] = getattr(rag, "last_used", None) or used   # pieces behind this answer
                 reply["kind"] = "answer"
                 outcome = "answered"
 

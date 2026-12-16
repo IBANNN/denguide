@@ -99,6 +99,18 @@ CONFIG = {
     "secondary_reranker_cutoff": 0.95,
     "sim_cutoff": 0.61,         # Dense-only cosine fallback cutoff when use_reranker=False
 
+    # App query understanding (cloud app): rewrite messy questions before search, then let the
+    # answer model decide from a few pieces instead of refusing on one search score.
+    "query_rewrite": True,
+    "app_context_k": 4,         # DOH pieces sent to the answer model in the app
+    "app_supporting_k": 2,      # India pieces, used alone only when the DOH pieces do not answer
+    "supporting_candidates": 4, # India candidates sent to the reranker in the cloud app
+    "rewrite_skip_score": 0.95, # cloud app: skip the rewrite when the reranker is already this sure
+    # Cloud app reranker: the same bge-reranker-v2-m3, int8 ONNX (571 MB), runs on CPU without PyTorch
+    "cloud_reranker_repo": "onnx-community/bge-reranker-v2-m3-ONNX",
+    "cloud_reranker_file": "onnx/model_int8.onnx",
+    "keyword_floor": 0.45,      # keyword-only (BM25) floor: blocks unrelated text only (dev OOS min 0.454)
+
     # Generators (Hugging Face IDs)
     "llms": {
         "Qwen3-8B": "Qwen/Qwen3-8B",
