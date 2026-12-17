@@ -7,6 +7,7 @@ Reranker mode uses the Run 18 pipeline (src/rag_run18.py); dense-only mode uses 
 import base64
 import html
 import logging
+import os
 import re
 import sys
 import time
@@ -124,7 +125,20 @@ def model_slot():
     return {"name": None, "llm": None}
 
 
+def _groq_key():
+    key = os.environ.get("GROQ_API_KEY")
+    if key:
+        return key
+    try:
+        return st.secrets.get("GROQ_API_KEY")
+    except Exception:
+        return None
+
+
 def get_llm(name):
+    if GROQ_MODE:
+        from src.groq_llm import GroqLLM
+        return GroqLLM(name, api_key=_groq_key())
     slot = model_slot()
     if slot["name"] != name:
         from src.llm import LocalLLM, free_gpu
@@ -197,6 +211,8 @@ def show_message(msg, show_tech=False):
 
 # ---------------------------------------------------------------- sidebar
 GPU_AVAILABLE = torch.cuda.is_available()
+GROQ_MODE = (not GPU_AVAILABLE) and bool(_groq_key())   # Run 22: CPU host (e.g. HF Space) + Groq answers
+LLM_AVAILABLE = GPU_AVAILABLE or GROQ_MODE
 
 
 def sidebar_section(title, caption=None):
@@ -209,12 +225,14 @@ with st.sidebar:
     sidebar_section(
         "Answer model",
         "GPU detected: LLM answers available." if GPU_AVAILABLE
-        else "CPU only: retrieval-only mode recommended.",
+        else ("CPU host: answers generated via the Groq API." if GROQ_MODE
+              else "CPU only: retrieval-only mode recommended."),
     )
     mode = st.radio(
         "Answer generator",
         [RETRIEVAL_ONLY] + list(CONFIG["llms"]),
-        index=0 if not GPU_AVAILABLE else 1,
+        index=(list(CONFIG["llms"]).index("Llama 3.3 70B") + 1 if GROQ_MODE and "Llama 3.3 70B" in CONFIG["llms"]
+               else (1 if GPU_AVAILABLE else 0)),
         label_visibility="collapsed",
         help="Use Retrieval only on CPU laptops for instant demo; select an LLM on GPU.",
     )
@@ -223,7 +241,7 @@ with st.sidebar:
     sidebar_section("Retrieval settings")
     use_reranker = st.toggle(
         "Cross-encoder reranker (BGE-M3)",
-        value=GPU_AVAILABLE,
+        value=LLM_AVAILABLE,
         help="Run 18 pipeline: Filipino/Taglish questions are also searched in English; top-10 -> BGE-M3 reranker, up to 5 passages.",
     )
     st.caption("Re-scores the top candidates and keeps the most relevant passages. Filipino/Taglish questions are translated for search only.")
