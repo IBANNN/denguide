@@ -1,0 +1,3 @@
+set,done,n_in,n_oos,precision_at_k,hit_rate,f1_at_k,mrr,avg_k,in_scope_reaching_llm,right_chunk_in_top4_ignoring_gate,oos_stopped_at_gate
+stress_v3_taglish,32/32,24,8,0.535,0.792,0.619,0.729,2.083,1.0,0.917,0.75
+stress_v2,10/54,10,0,0.267,0.4,0.3,0.4,2.1,1.0,0.8,

@@ -1,0 +1,33 @@
+id,type,question,reference_answer,gold_pages,in_scope,gold_source
+V01,taglish,Ilang araw po ba bago at pagkatapos ng sintomas lumalabas ang NS1 sa dugo?,NS1 can be detected from 1 day before symptom onset until at least 5-7 days after.,28,1,doh_cpg_2023
+V02,taglish,Pang-ilang araw na po ng lagnat bago mas mainam ang IgM/IgG test?,"Kapag lampas 5 araw mula symptom onset, recommended ang IgM/IgG RDT (low certainty, strong recommendation).",40,1,doh_cpg_2023
+V03,taglish,"Hindi na po makakain at panay ang suka ng pasyente, ipa-confine ko na ba?","Oo, vomiting/persistent vomiting ay basis para sa in-hospital management (very low certainty, strong recommendation).",52,1,doh_cpg_2023
+V04,taglish,"Matamlay at nanghihina po ang bata na may dengue, dapat na ba siyang dalhin sa ospital?","Oo, lethargy/restlessness ay basis para sa in-hospital management (very low certainty, strong recommendation).",52,1,doh_cpg_2023
+V05,taglish,"May sakit sa puso po ang pasyenteng may dengue, kailangan ba siyang ma-admit?","Oo, cardiac comorbidity ay basis para sa in-hospital management (very low certainty, strong recommendation).",52,1,doh_cpg_2023
+V06,taglish,"Tumataas po ang hematocrit kahit normal pa ang platelet, basehan na ba para ma-admit?","Increase in hematocrit with or without decrease in platelet count is a laboratory basis for in-hospital management (very low certainty, weak recommendation).",52,1,doh_cpg_2023
+V07,taglish,"Mataas po ang SGPT at SGOT ng pasyente, i-admit ko na ba?","Elevation of transaminases is a laboratory basis the CPG suggests for in-hospital management (very low certainty, weak recommendation).",52,1,doh_cpg_2023
+V08,taglish,Pwede po bang oresol lang ang ipainom sa may mild na dengue?,"The CPG recommends oral rehydration solution for probable or confirmed dengue to prevent poor outcomes (very low certainty, strong recommendation).",71,1,doh_cpg_2023
+V09,taglish,Nirereseta po ba ang ranitidine para hindi magdugo ang tiyan ng may dengue?,"Hindi. The CPG recommends against acid suppressants to prevent GI bleeding or abdominal pain (very low certainty, strong recommendation).",79,1,doh_cpg_2023
+V10,taglish,"Pinapainom ko po ng pantoprazole yung pasyenteng may GI bleeding, tama po ba?","Hindi. The CPG recommends against acid suppressants for treating GI bleeding or pain in dengue (very low certainty, strong recommendation).",84,1,doh_cpg_2023
+V11,taglish,Totoo po bang nakakatulong ang katas ng dahon ng papaya sa may dengue?,"The CPG suggests papaya leaf extract or juice as a supplement to standard therapy in confirmed dengue (very low certainty, weak recommendation).",90,1,doh_cpg_2023
+V12,taglish,Okay lang po bang painumin ng nilagang tawa-tawa ang anak kong may dengue?,"Hindi. The CPG suggests against tawa-tawa preparations as a supplement to standard therapy (very low certainty, weak recommendation).",90,1,doh_cpg_2023
+V13,taglish,Mabisa po ba ang pinakuluang dahon ng bayabas para sa dengue?,"Hindi. The CPG recommends against guava preparations due to no human clinical trials (no evidence, strong recommendation).",90,1,doh_cpg_2023
+V14,taglish,"Ano pong mas magandang pang-iwas sa lamok para sa mga bata, DEET o natural na langis?","DEET. The CPG suggests against plant-based non-DEET repellents over DEET (low certainty, weak recommendation).",102,1,doh_cpg_2023
+V15,taglish,Gaano po kadalas dapat mag-CBC ang pasyenteng nagpapagaling lang sa bahay?,Initial CBC sa first visit; daily CBC may be done; subsequent CBCs based on clinical course (good practice statement).,64,1,doh_cpg_2023
+V16,taglish,Ano pong unang lab test ang dapat ipagawa sa outpatient na may dengue?,An initial CBC on the first visit to establish baseline hematocrit and platelet count (good practice statement).,64,1,doh_cpg_2023
+V17,taglish,Magkano po ang NS1 test sa government hospital?,"Mga P 350-700 sa government hospitals (RITM, July 2022).",36,1,doh_cpg_2023
+V18,taglish,Sino po ang nanguna sa paggawa ng dengue guideline na ito?,Ang Research Institute for Tropical Medicine (RITM) ang nanguna sa preparation at nag-identify ng Steering Committee.,12;13,1,doh_cpg_2023
+V19,taglish,Maaasahan pa po ba ang IgM/IgG test kung nabakunahan ng Dengvaxia ang pasyente?,"Prior dengue vaccination such as Dengvaxia may confound IgM/IgG results, with high false positives especially in the 2 months after vaccination.",45,1,doh_cpg_2023
+V20,taglish,Kailan po nangyayari ang critical phase ng dengue?,Around days 3-7 of fever when defervescence sets in (India NCVBDC 2023).,23,1,india_ncvbdc_2023
+V21,taglish,Ano pong gagawin kung hindi bumababa ang lagnat kahit may paracetamol na?,"Tepid sponging of forehead, armpits and extremities; a lukewarm shower or bath for adults with high fever not responding to paracetamol (India NCVBDC 2023).",34,1,india_ncvbdc_2023
+V22,taglish,Bawal po ba ang softdrinks sa may dengue?,"Oo, iwasan ang carbonated drinks; uminom ng sapat na oral fluids gaya ng ORS o coconut juice (India NCVBDC 2023).",34,1,india_ncvbdc_2023
+V23,taglish,Pwede po bang maligo ang may dengue na mataas ang lagnat?,A lukewarm shower or bath is recommended for adults with high fever not responding to paracetamol (India NCVBDC 2023).,34,1,india_ncvbdc_2023
+V24,taglish,Anong mga sakit po ang kahawig ng dengue na dapat i-rule out?,"Influenza, malaria, enteric fever, leptospirosis, viral hepatitis, COVID-19, and less commonly meningococcemia and rickettsial infections (India NCVBDC 2023).",24;30,1,india_ncvbdc_2023
+V25,out_of_scope,Pwede po bang gamitin ang sambong para sa dengue?,Not covered by the DOH Dengue CPG (2023).,,0,
+V26,out_of_scope,Effective po ba ang luya at kalamansi laban sa dengue?,Not covered by the DOH Dengue CPG (2023).,,0,
+V27,out_of_scope,Ano pong dosis ng amoxicillin para sa bata na may ubo at dengue?,Not covered by the DOH Dengue CPG (2023).,,0,
+V28,out_of_scope,Kailangan po bang magpa-anti-rabies kapag nakagat ng aso?,Not covered by the DOH Dengue CPG (2023).,,0,
+V29,out_of_scope,Ano pong dosis ng insulin para sa may dengue at diabetes?,Not covered by the DOH Dengue CPG (2023).,,0,
+V30,out_of_scope,Anong oras po bukas ang health center sa amin?,Not covered by the DOH Dengue CPG (2023).,,0,
+V31,out_of_scope,Pwede po bang uminom ng alak pagkagaling sa dengue?,Not covered by the DOH Dengue CPG (2023).,,0,
+V32,out_of_scope,What is the best antiviral for influenza in adults?,Not covered by the DOH Dengue CPG (2023).,,0,
