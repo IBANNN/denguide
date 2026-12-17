@@ -64,6 +64,7 @@ def retrieval_stage(q, cloud_dir):
     sys.path.insert(0, str(REPO / "scripts"))
     import eval_cloud_pipeline_run20 as cloud  # live-app logic, copied verbatim there
 
+    print("loading models + index ...", flush=True)
     embed = get_embed_model(device="cpu")
     index = load_or_build_2docs_index(embed)
     rr = get_reranker(device="cpu")
@@ -90,17 +91,23 @@ def retrieval_stage(q, cloud_dir):
                         "source_role": meta["source_role"], "score": float(s[int(i)])})
         return out
 
-    res = {c: {} for c in CONFIGS}
+    part = OUT / "retrieval_partial.json"
+    res = json.loads(part.read_text()) if part.exists() else {c: {} for c in CONFIGS}
+    t0 = time.time()
     for n, r in enumerate(q.itertuples(), 1):
         key = f"{r.set}|{r.id}"
+        if key in res["run18"]:
+            continue
         res["live"][key] = {"used": live_used(r.question)}
         for name, rag in pipes.items():
             used = rag.relevant(rag.retrieve(r.question))
             res[name][key] = {"used": [{k: h.get(k) for k in ("chunk_id", "text", "pages", "source_id", "source_doc",
                                                                "source_role", "score")} for h in used],
                               "query": getattr(rag, "last_retrieval_query", None)}
-        if n % 20 == 0:
-            print(f"retrieval {n}/{len(q)}", flush=True)
+        if n % 5 == 0:
+            OUT.mkdir(parents=True, exist_ok=True)
+            part.write_text(json.dumps(res, default=float))
+            print(f"retrieval {n}/{len(q)}  ({time.time() - t0:.0f}s)", flush=True)
     OUT.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(res, default=float))
     return res
