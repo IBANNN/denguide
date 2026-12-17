@@ -1,0 +1,2 @@
+{"selected": {"cutoff": 0.59, "k": 1, "delta": null}, "live": {"cutoff": 0.61, "k": 2, "delta": null},
+ "posthoc_exploratory": {"cutoff": 0.63, "k": 4, "delta": null, "note": "rule changed after seeing the first test result; test numbers are not clean"}}

@@ -1,0 +1,10 @@
+config,set,precision,hit_rate,mrr,avg_k,in_scope_reaching_llm,oos_refused,oos_refused_n
+live (0.61 K2),TUNE dev_v3+stress_v1.1,0.439,0.695,0.646,1.756,0.878,0.714,10/14
+live (0.61 K2),TEST stress_v2,0.315,0.522,0.500,1.391,0.696,0.375,3/8
+live (0.61 K2),TEST stress_v3_taglish,0.167,0.250,0.250,1.417,0.708,0.875,7/8
+run21 pre-registered (0.59 K1),TUNE dev_v3+stress_v1.1,0.634,0.634,0.634,0.927,0.927,0.714,10/14
+run21 pre-registered (0.59 K1),TEST stress_v2,0.565,0.565,0.565,0.891,0.891,0.375,3/8
+run21 pre-registered (0.59 K1),TEST stress_v3_taglish,0.292,0.292,0.292,0.833,0.833,0.625,5/8
+post-hoc no precision floor (0.63 K4),TUNE dev_v3+stress_v1.1,0.311,0.756,0.612,3.073,0.768,0.786,11/14
+post-hoc no precision floor (0.63 K4),TEST stress_v2,0.212,0.587,0.505,2.435,0.609,0.875,7/8
+post-hoc no precision floor (0.63 K4),TEST stress_v3_taglish,0.125,0.375,0.226,1.833,0.458,1.000,8/8
