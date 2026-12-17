@@ -14,7 +14,7 @@ Groq's free tier has a daily token cap, so calls are cached in answers.jsonl and
 where it stopped. Order: out-of-scope questions first (the main question), then Taglish, then the rest.
 A refusal at the gate needs no LLM call.
 
-Colab (CPU runtime):  secrets GROQ_API_KEY (required), HF_TOKEN (optional)
+Colab (T4 recommended; on a CPU runtime the search step takes ~2.5 min per question):  secrets GROQ_API_KEY (required), HF_TOKEN (optional)
   python scripts/run22_groq_answer_check.py --cloud-dir /content/cloud           # retrieval + generation
   python scripts/run22_groq_answer_check.py --cloud-dir /content/cloud --report  # summary only
 """
@@ -64,12 +64,14 @@ def retrieval_stage(q, cloud_dir):
     sys.path.insert(0, str(REPO / "scripts"))
     import eval_cloud_pipeline_run20 as cloud  # live-app logic, copied verbatim there
 
-    print("loading models + index ...", flush=True)
-    embed = get_embed_model(device="cpu")
+    import torch
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    print(f"loading models + index on {dev} ...", flush=True)
+    embed = get_embed_model(device=dev)
     index = load_or_build_2docs_index(embed)
-    rr = get_reranker(device="cpu")
+    rr = get_reranker(device=dev)
     pipes = {"run16": build_rag(index=index, use_reranker=True, reranker=rr),
-             "run18": build_rag_run18(index=index, reranker=rr, translator=MarianTranslator())}
+             "run18": build_rag_run18(index=index, reranker=rr, translator=MarianTranslator(device=dev))}
 
     chunks = [json.loads(l) for l in (Path(cloud_dir) / "runs/Exp_2Docs_DOH_NCVBDC/chunks_2docs.jsonl").open() if l.strip()]
     vecs = np.load(Path(cloud_dir) / "data/processed/chunks_2docs_bge_m3.npz")["embeddings"].astype(np.float32)
