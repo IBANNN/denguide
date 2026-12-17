@@ -11,8 +11,10 @@ ENV HOME=/home/user \
     DENGUIDE_DIR=/home/user/denguide \
     STREAMLIT_SERVER_HEADLESS=true \
     STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
-# Download the three models and build the 187-chunk index at build time, so the first visitor doesn't wait.
-RUN python -c "import sys; sys.path.insert(0, '.'); \
+# The 187-chunk index ships prebuilt (prebuilt_index/chroma_db). Download the three models at build time
+# so the first visitor doesn't wait.
+RUN mkdir -p /home/user/denguide && cp -r prebuilt_index/chroma_db /home/user/denguide/ && \
+    python -c "import sys; sys.path.insert(0, '.'); \
 from src.config import ensure_dirs; ensure_dirs(); \
 from src.index import get_embed_model, load_or_build_2docs_index; load_or_build_2docs_index(get_embed_model(device='cpu')); \
 from src.rag import get_reranker; get_reranker(device='cpu'); \

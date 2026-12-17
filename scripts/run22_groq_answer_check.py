@@ -73,12 +73,12 @@ def retrieval_stage(q, cloud_dir):
 
     chunks = [json.loads(l) for l in (Path(cloud_dir) / "runs/Exp_2Docs_DOH_NCVBDC/chunks_2docs.jsonl").open() if l.strip()]
     vecs = np.load(Path(cloud_dir) / "data/processed/chunks_2docs_bge_m3.npz")["embeddings"].astype(np.float32)
-    from sentence_transformers import SentenceTransformer
-    st_model = SentenceTransformer("BAAI/bge-m3", device="cpu")
     from src.config import resolve_source_meta
 
     def live_used(question):
-        s = vecs @ st_model.encode(cloud.normalize_query(question), normalize_embeddings=True)
+        # same BGE-M3 model object as the index (no second 2 GB copy); text embedding = no query prefix
+        e = np.asarray(embed.get_text_embedding(cloud.normalize_query(question)), dtype=np.float32)
+        s = vecs @ (e / max(float(np.linalg.norm(e)), 1e-12))
         idx = np.argsort(s)[::-1][:4]
         if s[idx[0]] < cloud.SIM_CUTOFF:
             return []
